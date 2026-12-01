@@ -5,7 +5,15 @@ import { useAuth } from '../../../context/AuthContext';
 import { useLanguage } from '../../../context/useLanguage';
 import './Sidebar.css';
 
-const Sidebar = ({ activeTab, onMenuClick, mobileMenuOpen, user, onClose }) => {
+const Sidebar = ({
+  activeTab,
+  onMenuClick,
+  mobileMenuOpen,
+  collapsed,
+  onToggleCollapse,
+  user,
+  onClose
+}) => {
   const navigate = useNavigate();
   const { canReadPage } = useAuth();
   const { t } = useLanguage();
@@ -35,10 +43,23 @@ const Sidebar = ({ activeTab, onMenuClick, mobileMenuOpen, user, onClose }) => {
 
   return (
     <>
-      <div className={`admin-sidebar ${mobileMenuOpen ? 'open' : ''}`}>
+      <div className={`admin-sidebar ${mobileMenuOpen ? 'open' : ''} ${collapsed ? 'collapsed' : ''}`}>
         <div className="sidebar-header">
-          <h2>Sewrica Cafe</h2>
+          <h2>
+            <span className="sidebar-brand-full">Sewrica Cafe</span>
+            <span className="sidebar-brand-short" aria-hidden="true">SC</span>
+          </h2>
           <p>{t('Admin Panel')}</p>
+          <button
+            type="button"
+            className="sidebar-collapse-toggle"
+            onClick={onToggleCollapse}
+            aria-label={t(collapsed ? 'Expand sidebar' : 'Collapse sidebar')}
+            aria-expanded={!collapsed}
+            title={t(collapsed ? 'Expand sidebar' : 'Collapse sidebar')}
+          >
+            {collapsed ? '›' : '‹'}
+          </button>
         </div>
         
         <ul className="sidebar-menu">
@@ -47,6 +68,7 @@ const Sidebar = ({ activeTab, onMenuClick, mobileMenuOpen, user, onClose }) => {
               key={item.id}
               className={activeTab === item.id ? 'active' : ''} 
               onClick={() => onMenuClick(item.id)}
+              title={collapsed ? t(item.label) : undefined}
             >
               <span className="menu-icon">{item.icon}</span>
               <span className="menu-text">{t(item.label)}</span>
@@ -59,8 +81,14 @@ const Sidebar = ({ activeTab, onMenuClick, mobileMenuOpen, user, onClose }) => {
             <span className="user-name">{user?.name || 'Admin'}</span>
             <span className="user-role">{user?.role || 'admin'}</span>
           </div>
-          <button className="logout-btn" onClick={() => navigate('/')}>
-            ← {t('Back to Site')}
+          <button
+            className="logout-btn"
+            onClick={() => navigate('/')}
+            aria-label={t('Back to Site')}
+            title={collapsed ? t('Back to Site') : undefined}
+          >
+            <span aria-hidden="true">←</span>
+            <span className="sidebar-logout-label">{t('Back to Site')}</span>
           </button>
         </div>
       </div>

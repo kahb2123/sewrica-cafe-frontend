@@ -328,6 +328,8 @@ const translations = {
   'Giveaway': { am: 'ስጦታ', om: 'Kennaa' },
   'Permissions': { am: 'ፈቃዶች', om: 'Hayyama' },
   'Admin Panel': { am: 'የአስተዳዳሪ ፓነል', om: 'Paanaalii bulchaa' },
+  'Collapse sidebar': { am: 'የጎን ምናሌን ዝጋ', om: 'Qabduu cinaa cufi' },
+  'Expand sidebar': { am: 'የጎን ምናሌን ክፈት', om: 'Qabduu cinaa bani' },
   'Back to Site': { am: 'ወደ ድረገጹ ተመለስ', om: 'Gara marsariitichaatti deebi’i' },
   'Close popup': { am: 'ብቅ ባይን ዝጋ', om: 'Baniinsa cufi' },
   'Close giveaway popup': { am: 'የስጦታ ብቅ ባይን ዝጋ', om: 'Baniinsa kennaa cufi' },

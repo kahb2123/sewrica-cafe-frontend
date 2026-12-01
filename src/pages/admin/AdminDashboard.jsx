@@ -58,6 +58,7 @@ const AdminDashboard = () => {
     isTvMode ? 'kitchen' : getAdminTabFromSearch(location.search)
   );
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   
   const [stats, setStats] = useState({
     totalOrders: 0,
@@ -226,7 +227,7 @@ const renderContent = () => {
   }
 
   return (
-    <div className={`admin-dashboard ${isTvMode ? 'tv-mode' : ''}`}>
+    <div className={`admin-dashboard ${isTvMode ? 'tv-mode' : ''} ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
       {!isTvMode && (
         <button
           className="mobile-menu-toggle"
@@ -241,6 +242,8 @@ const renderContent = () => {
           activeTab={activeTab}
           onMenuClick={handleMenuClick}
           mobileMenuOpen={mobileMenuOpen}
+          collapsed={sidebarCollapsed}
+          onToggleCollapse={() => setSidebarCollapsed((collapsed) => !collapsed)}
           user={user}
           onClose={() => setMobileMenuOpen(false)}
         />

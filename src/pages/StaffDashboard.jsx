@@ -12,6 +12,7 @@ import KitchenDisplayTab from './admin/tabs/KitchenDisplayTab';
 import StockTab from './admin/tabs/StockTab';
 import ExpenseTab from './admin/tabs/ExpenseTab';
 import StaffOrderEntry from './staff/StaffOrderEntry';
+import StaffProfile from './staff/StaffProfile';
 import { toast } from 'react-toastify';
 import scrollToPageTop from '../utils/scrollToPageTop';
 import './StaffDashboard.css';
@@ -432,6 +433,7 @@ const StaffDashboard = () => {
     if (canReadPage('adminExpenses')) {
       tabs.push({ id: 'expenses', label: t('Expenses'), icon: '💸' });
     }
+    tabs.push({ id: 'profile', label: t('My Profile'), icon: '👤' });
     return tabs;
   };
 
@@ -487,7 +489,9 @@ const StaffDashboard = () => {
       {!isTvMode && <div className="dashboard-header">
         <div className="header-left">
           <div className="staff-avatar-large">
-            {getRoleIcon()}
+            {user?.profilePicture
+              ? <img src={user.profilePicture} alt={`${user.name}'s profile`} />
+              : getRoleIcon()}
           </div>
           <div className="staff-info">
             <h1>{t('Welcome')}, {user?.name || t('Staff')}!</h1>
@@ -521,6 +525,8 @@ const StaffDashboard = () => {
         {activeTab === 'order-entry' && canReadPage('staffOrderEntry') && (
           <StaffOrderEntry />
         )}
+
+        {activeTab === 'profile' && <StaffProfile />}
 
         {activeTab === 'tasks' && (
           <>

@@ -31,6 +31,13 @@
   justify-content: center;
   font-size: 40px;
   box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+  overflow: hidden;
+}
+
+.staff-avatar-large img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .staff-info h1 {

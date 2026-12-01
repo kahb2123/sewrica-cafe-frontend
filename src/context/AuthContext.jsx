@@ -83,6 +83,7 @@ export const AuthProvider = ({ children }) => {
           name: userData.name,
           email: userData.email,
           phone: userData.phone,
+          profilePicture: userData.profilePicture || '',
           role: userData.role || 'customer'
         };
         
@@ -111,6 +112,12 @@ export const AuthProvider = ({ children }) => {
     setUser(null);
     setUserPermissions([]);
     setUserPageAccess({});
+  };
+
+  const updateUser = (updates) => {
+    const updatedUser = { ...user, ...updates };
+    storage.setItem('user', JSON.stringify(updatedUser));
+    setUser(updatedUser);
   };
 
   // Helper functions with null checks
@@ -193,6 +200,7 @@ export const AuthProvider = ({ children }) => {
     user,
     login,
     logout,
+    updateUser,
     loading,
     initialized,
     isAuthenticated: !!user,

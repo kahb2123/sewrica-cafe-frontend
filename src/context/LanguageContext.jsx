@@ -38,6 +38,26 @@ const translations = {
   'Shopping Cart': { am: 'የግዢ ጋሪ', om: 'Gaarii bittaa' },
   'User Menu': { am: 'የተጠቃሚ ምናሌ', om: 'Baafata fayyadamaa' },
   'My Profile': { am: 'የእኔ መገለጫ', om: 'Piroofaayila koo' },
+  'Manage your staff profile and account security': {
+    am: 'የሰራተኛ መገለጫዎንና የመለያ ደህንነትዎን ያስተዳድሩ',
+    om: 'Piroofaayila hojjetaa fi nageenya herrega keessanii bulchaa'
+  },
+  'Personal details': { am: 'የግል መረጃ', om: 'Odeeffannoo dhuunfaa' },
+  'Upload profile picture': { am: 'የመገለጫ ፎቶ ይጫኑ', om: 'Suuraa piroofaayilaa olkaa’aa' },
+  'Save profile': { am: 'መገለጫ አስቀምጥ', om: 'Piroofaayila olkaa’i' },
+  'Change password': { am: 'የይለፍ ቃል ቀይር', om: 'Jecha darbii jijjiiri' },
+  'Current password': { am: 'የአሁኑ የይለፍ ቃል', om: 'Jecha darbii ammaa' },
+  'New password': { am: 'አዲስ የይለፍ ቃል', om: 'Jecha darbii haaraa' },
+  'Confirm new password': { am: 'አዲሱን የይለፍ ቃል ያረጋግጡ', om: 'Jecha darbii haaraa mirkaneessaa' },
+  'Use the password provided by your administrator as your current password.': {
+    am: 'አስተዳዳሪዎ የሰጡዎትን የይለፍ ቃል እንደ አሁኑ የይለፍ ቃል ይጠቀሙ።',
+    om: 'Jecha darbii bulchaan keessan isiniif kenne akka jecha darbii ammaa fayyadamaa.'
+  },
+  'Profile updated successfully': { am: 'መገለጫ በተሳካ ሁኔታ ተዘምኗል', om: 'Piroofaayilli milkaa’inaan haaromfameera' },
+  'Failed to update profile': { am: 'መገለጫውን ማዘመን አልተቻለም', om: 'Piroofaayila haaromsuun hin danda’amne' },
+  'New passwords do not match': { am: 'አዲሶቹ የይለፍ ቃላት አይዛመዱም', om: 'Jecha darbii haaraan wal hin simu' },
+  'Password changed successfully': { am: 'የይለፍ ቃሉ በተሳካ ሁኔታ ተቀይሯል', om: 'Jecha darbii milkaa’inaan jijjiirameera' },
+  'Failed to change password': { am: 'የይለፍ ቃሉን መቀየር አልተቻለም', om: 'Jecha darbii jijjiiruun hin danda’amne' },
   'Admin Dashboard': { am: 'የአስተዳዳሪ ዳሽቦርድ', om: 'Daashboordii bulchaa' },
   'My Staff Dashboard': { am: 'የሰራተኛ ዳሽቦርዴ', om: 'Daashboordii hojjetaa koo' },
   'My Orders': { am: 'ትዕዛዞቼ', om: 'Ajaja koo' },

@@ -71,6 +71,7 @@ export const authService = {
           name: response.data.name,
           email: response.data.email,
           phone: response.data.phone,
+          profilePicture: response.data.profilePicture || '',
           role: response.data.role || 'customer'
         };
         
@@ -100,6 +101,7 @@ export const authService = {
           name: response.data.name,
           email: response.data.email,
           phone: response.data.phone,
+          profilePicture: response.data.profilePicture || '',
           role: response.data.role || 'customer'
         };
         
@@ -165,6 +167,26 @@ export const authService = {
       return response.data;
     } catch (error) {
       throw error.response?.data || { message: 'Failed to get profile' };
+    }
+  },
+
+  updateProfile: async (profileData) => {
+    try {
+      const response = await api.put('/auth/profile', profileData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to update profile' };
+    }
+  },
+
+  changePassword: async (passwordData) => {
+    try {
+      const response = await api.put('/auth/change-password', passwordData);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to change password' };
     }
   },
 

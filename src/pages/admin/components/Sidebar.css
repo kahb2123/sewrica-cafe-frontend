@@ -164,6 +164,9 @@
 }
 
 .admin-sidebar.collapsed .menu-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: auto;
   margin-right: 0;
 }
@@ -222,6 +225,7 @@
   }
 
   .admin-sidebar.collapsed .menu-icon {
+    display: none;
     width: 30px;
     margin-right: 15px;
   }

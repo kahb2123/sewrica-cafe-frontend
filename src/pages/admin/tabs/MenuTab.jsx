@@ -22,6 +22,7 @@ const MenuTab = () => {
   const [loading, setLoading] = useState(true);
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState('');
+  const [imageErrors, setImageErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [activeSearch, setActiveSearch] = useState('');
@@ -580,13 +581,13 @@ const MenuTab = () => {
           {menuPagination.pageItems.map(item => (
             <div key={item._id} className="menu-item-card">
               <div className="menu-item-image">
-                {item.image && item.image !== 'default-food.jpg' ? (
+                {item.image && item.image !== 'default-food.jpg' && !imageErrors[`${item._id}:${item.image}`] ? (
                   <img 
                     src={getImageUrl(item.image)}
                     alt={item.name}
-                    onError={(e) => {
-                      e.target.style.display = 'none';
-                      e.target.parentNode.innerHTML = `<span class="no-image-emoji">${getEmojiForCategory(item.category)}</span>`;
+                    onError={() => {
+                      const imageKey = `${item._id}:${item.image}`;
+                      setImageErrors((previous) => ({ ...previous, [imageKey]: true }));
                     }}
                   />
                 ) : (

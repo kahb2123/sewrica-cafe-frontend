@@ -245,6 +245,7 @@ const RecipeTab = ({ readOnly = false }) => {
             {newRecipe.items.map((item, index) => (
               <div key={index} className="stock-form-row">
                 <select
+                  aria-label={`Ingredient for row ${index + 1}`}
                   value={item.ingredient}
                   onChange={e => {
                     const ing = ingredients.find(i => i._id === e.target.value);
@@ -258,6 +259,18 @@ const RecipeTab = ({ readOnly = false }) => {
                     <option key={ing._id} value={ing._id}>{ing.name} ({ing.unit})</option>
                   ))}
                 </select>
+                <select
+                  aria-label={`Unit of measure for ingredient row ${index + 1}`}
+                  value={item.unit}
+                  onChange={e => updateRecipeItemField(index, 'unit', e.target.value)}
+                >
+                  <option value="">Select unit</option>
+                  {uoms.map(unit => (
+                    <option key={unit._id} value={unit._id}>
+                      {unit.name} ({unit.abbreviation})
+                    </option>
+                  ))}
+                </select>
                 <input
                   type="number"
                   min="0.01"
@@ -265,6 +278,7 @@ const RecipeTab = ({ readOnly = false }) => {
                   value={item.quantity}
                   onChange={e => updateRecipeItemField(index, 'quantity', e.target.value)}
                   placeholder="Qty"
+                  aria-label={`Quantity for ingredient row ${index + 1}`}
                 />
                 <button type="button" onClick={() => removeRecipeItem(index)}>Remove</button>
               </div>

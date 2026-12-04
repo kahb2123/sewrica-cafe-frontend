@@ -544,7 +544,7 @@ export const ingredientService = {
 export const ingredientCategoryService = {
   getAll: async () => {
     try {
-      const response = await api.get('/api/ingredient-categories');
+      const response = await api.get('/ingredient-categories');
       return response.data;
     } catch (error) {
       throw error.response?.data || { message: 'Failed to fetch ingredient categories' };
@@ -553,7 +553,7 @@ export const ingredientCategoryService = {
 
   create: async (categoryData) => {
     try {
-      const response = await api.post('/api/ingredient-categories', categoryData);
+      const response = await api.post('/ingredient-categories', categoryData);
       return response.data;
     } catch (error) {
       throw error.response?.data || { message: 'Failed to create ingredient category' };
@@ -562,7 +562,7 @@ export const ingredientCategoryService = {
 
   update: async (id, categoryData) => {
     try {
-      const response = await api.patch(`/api/ingredient-categories/${id}`, categoryData);
+      const response = await api.patch(`/ingredient-categories/${id}`, categoryData);
       return response.data;
     } catch (error) {
       throw error.response?.data || { message: 'Failed to update ingredient category' };
@@ -571,7 +571,7 @@ export const ingredientCategoryService = {
 
   delete: async (id) => {
     try {
-      const response = await api.delete(`/api/ingredient-categories/${id}`);
+      const response = await api.delete(`/ingredient-categories/${id}`);
       return response.data;
     } catch (error) {
       throw error.response?.data || { message: 'Failed to delete ingredient category' };
@@ -583,7 +583,7 @@ export const ingredientCategoryService = {
 export const uomService = {
   getAll: async () => {
     try {
-      const response = await api.get('/api/uom');
+      const response = await api.get('/uom');
       return response.data;
     } catch (error) {
       throw error.response?.data || { message: 'Failed to fetch units of measure' };
@@ -592,7 +592,7 @@ export const uomService = {
 
   create: async (uomData) => {
     try {
-      const response = await api.post('/api/uom', uomData);
+      const response = await api.post('/uom', uomData);
       return response.data;
     } catch (error) {
       throw error.response?.data || { message: 'Failed to create unit of measure' };
@@ -601,7 +601,7 @@ export const uomService = {
 
   update: async (id, uomData) => {
     try {
-      const response = await api.patch(`/api/uom/${id}`, uomData);
+      const response = await api.patch(`/uom/${id}`, uomData);
       return response.data;
     } catch (error) {
       throw error.response?.data || { message: 'Failed to update unit of measure' };
@@ -610,7 +610,7 @@ export const uomService = {
 
   delete: async (id) => {
     try {
-      const response = await api.delete(`/api/uom/${id}`);
+      const response = await api.delete(`/uom/${id}`);
       return response.data;
     } catch (error) {
       throw error.response?.data || { message: 'Failed to delete unit of measure' };
@@ -622,7 +622,7 @@ export const uomService = {
 export const supplierService = {
   getAll: async () => {
     try {
-      const response = await api.get('/api/suppliers');
+      const response = await api.get('/suppliers');
       return response.data;
     } catch (error) {
       throw error.response?.data || { message: 'Failed to fetch suppliers' };
@@ -631,7 +631,7 @@ export const supplierService = {
 
   create: async (supplierData) => {
     try {
-      const response = await api.post('/api/suppliers', supplierData);
+      const response = await api.post('/suppliers', supplierData);
       return response.data;
     } catch (error) {
       throw error.response?.data || { message: 'Failed to create supplier' };
@@ -640,7 +640,7 @@ export const supplierService = {
 
   update: async (id, supplierData) => {
     try {
-      const response = await api.patch(`/api/suppliers/${id}`, supplierData);
+      const response = await api.patch(`/suppliers/${id}`, supplierData);
       return response.data;
     } catch (error) {
       throw error.response?.data || { message: 'Failed to update supplier' };
@@ -649,7 +649,7 @@ export const supplierService = {
 
   delete: async (id) => {
     try {
-      const response = await api.delete(`/api/suppliers/${id}`);
+      const response = await api.delete(`/suppliers/${id}`);
       return response.data;
     } catch (error) {
       throw error.response?.data || { message: 'Failed to delete supplier' };
@@ -661,7 +661,7 @@ export const supplierService = {
 export const recipeService = {
   getAll: async () => {
     try {
-      const response = await api.get('/api/recipes');
+      const response = await api.get('/recipes');
       return response.data;
     } catch (error) {
       throw error.response?.data || { message: 'Failed to fetch recipes' };
@@ -670,7 +670,7 @@ export const recipeService = {
 
   create: async (recipeData) => {
     try {
-      const response = await api.post('/api/recipes', recipeData);
+      const response = await api.post('/recipes', recipeData);
       return response.data;
     } catch (error) {
       throw error.response?.data || { message: 'Failed to create recipe' };
@@ -679,7 +679,7 @@ export const recipeService = {
 
   update: async (id, recipeData) => {
     try {
-      const response = await api.patch(`/api/recipes/${id}`, recipeData);
+      const response = await api.patch(`/recipes/${id}`, recipeData);
       return response.data;
     } catch (error) {
       throw error.response?.data || { message: 'Failed to update recipe' };
@@ -688,7 +688,7 @@ export const recipeService = {
 
   delete: async (id) => {
     try {
-      const response = await api.delete(`/api/recipes/${id}`);
+      const response = await api.delete(`/recipes/${id}`);
       return response.data;
     } catch (error) {
       throw error.response?.data || { message: 'Failed to delete recipe' };
@@ -697,7 +697,7 @@ export const recipeService = {
 
   toggleArchive: async (id, isActive) => {
     try {
-      const response = await api.patch(`/api/recipes/${id}/archive`, { isActive });
+      const response = await api.patch(`/recipes/${id}/archive`, { isActive });
       return response.data;
     } catch (error) {
       throw error.response?.data || { message: 'Failed to toggle recipe archive' };
@@ -709,7 +709,7 @@ export const recipeService = {
 export const purchaseOrderService = {
   getAll: async () => {
     try {
-      const response = await api.get('/api/purchase-orders');
+      const response = await api.get('/purchase-orders');
       return response.data;
     } catch (error) {
       throw error.response?.data || { message: 'Failed to fetch purchase orders' };
@@ -718,7 +718,7 @@ export const purchaseOrderService = {
 
   create: async (poData) => {
     try {
-      const response = await api.post('/api/purchase-orders', poData);
+      const response = await api.post('/purchase-orders', poData);
       return response.data;
     } catch (error) {
       throw error.response?.data || { message: 'Failed to create purchase order' };
@@ -727,7 +727,7 @@ export const purchaseOrderService = {
 
   receive: async (id, receiveData) => {
     try {
-      const response = await api.post(`/api/purchase-orders/${id}/receive`, receiveData);
+      const response = await api.post(`/purchase-orders/${id}/receive`, receiveData);
       return response.data;
     } catch (error) {
       throw error.response?.data || { message: 'Failed to receive purchase order' };
@@ -736,7 +736,7 @@ export const purchaseOrderService = {
 
   cancel: async (id) => {
     try {
-      const response = await api.post(`/api/purchase-orders/${id}/cancel`);
+      const response = await api.post(`/purchase-orders/${id}/cancel`);
       return response.data;
     } catch (error) {
       throw error.response?.data || { message: 'Failed to cancel purchase order' };
@@ -748,7 +748,7 @@ export const purchaseOrderService = {
 export const stockAdjustmentService = {
   getAll: async () => {
     try {
-      const response = await api.get('/api/stock-adjustments');
+      const response = await api.get('/stock-adjustments');
       return response.data;
     } catch (error) {
       throw error.response?.data || { message: 'Failed to fetch stock adjustments' };
@@ -757,7 +757,7 @@ export const stockAdjustmentService = {
 
   create: async (adjustmentData) => {
     try {
-      const response = await api.post('/api/stock-adjustments', adjustmentData);
+      const response = await api.post('/stock-adjustments', adjustmentData);
       return response.data;
     } catch (error) {
       throw error.response?.data || { message: 'Failed to create stock adjustment' };
@@ -769,7 +769,7 @@ export const stockAdjustmentService = {
 export const wasteRecordService = {
   getAll: async () => {
     try {
-      const response = await api.get('/api/waste-records');
+      const response = await api.get('/waste-records');
       return response.data;
     } catch (error) {
       throw error.response?.data || { message: 'Failed to fetch waste records' };
@@ -778,7 +778,7 @@ export const wasteRecordService = {
 
   create: async (wasteData) => {
     try {
-      const response = await api.post('/api/waste-records', wasteData);
+      const response = await api.post('/waste-records', wasteData);
       return response.data;
     } catch (error) {
       throw error.response?.data || { message: 'Failed to create waste record' };
@@ -790,7 +790,7 @@ export const wasteRecordService = {
 export const financialService = {
   getAll: async (params = {}) => {
     try {
-      const response = await api.get('/api/financial-transactions', { params });
+      const response = await api.get('/financial-transactions', { params });
       return response.data;
     } catch (error) {
       throw error.response?.data || { message: 'Failed to fetch financial transactions' };
@@ -799,7 +799,7 @@ export const financialService = {
 
   getSummary: async (params = {}) => {
     try {
-      const response = await api.get('/api/financial-transactions/summary', { params });
+      const response = await api.get('/financial-transactions/summary', { params });
       return response.data;
     } catch (error) {
       throw error.response?.data || { message: 'Failed to fetch financial summary' };
@@ -808,7 +808,7 @@ export const financialService = {
 
   reverse: async (id, reason) => {
     try {
-      const response = await api.post(`/api/financial-transactions/${id}/reverse`, { reason });
+      const response = await api.post(`/financial-transactions/${id}/reverse`, { reason });
       return response.data;
     } catch (error) {
       throw error.response?.data || { message: 'Failed to reverse transaction' };
@@ -820,7 +820,7 @@ export const financialService = {
 export const supplierPaymentService = {
   getAll: async () => {
     try {
-      const response = await api.get('/api/supplier-payments');
+      const response = await api.get('/supplier-payments');
       return response.data;
     } catch (error) {
       throw error.response?.data || { message: 'Failed to fetch supplier payments' };
@@ -829,7 +829,7 @@ export const supplierPaymentService = {
 
   create: async (paymentData) => {
     try {
-      const response = await api.post('/api/supplier-payments', paymentData);
+      const response = await api.post('/supplier-payments', paymentData);
       return response.data;
     } catch (error) {
       throw error.response?.data || { message: 'Failed to create supplier payment' };
@@ -841,7 +841,7 @@ export const supplierPaymentService = {
 export const taxService = {
   getSettings: async () => {
     try {
-      const response = await api.get('/api/tax/settings');
+      const response = await api.get('/tax/settings');
       return response.data;
     } catch (error) {
       throw error.response?.data || { message: 'Failed to fetch tax settings' };
@@ -850,7 +850,7 @@ export const taxService = {
 
   saveSettings: async (settingsData) => {
     try {
-      const response = await api.post('/api/tax/settings', settingsData);
+      const response = await api.post('/tax/settings', settingsData);
       return response.data;
     } catch (error) {
       throw error.response?.data || { message: 'Failed to save tax settings' };
@@ -859,7 +859,7 @@ export const taxService = {
 
   getPeriods: async () => {
     try {
-      const response = await api.get('/api/tax/periods');
+      const response = await api.get('/tax/periods');
       return response.data;
     } catch (error) {
       throw error.response?.data || { message: 'Failed to fetch tax periods' };
@@ -868,7 +868,7 @@ export const taxService = {
 
   createPeriod: async (periodData) => {
     try {
-      const response = await api.post('/api/tax/periods', periodData);
+      const response = await api.post('/tax/periods', periodData);
       return response.data;
     } catch (error) {
       throw error.response?.data || { message: 'Failed to create tax period' };
@@ -877,7 +877,7 @@ export const taxService = {
 
   closePeriod: async (id, status) => {
     try {
-      const response = await api.post(`/api/tax/periods/${id}/close`, { status });
+      const response = await api.post(`/tax/periods/${id}/close`, { status });
       return response.data;
     } catch (error) {
       throw error.response?.data || { message: 'Failed to close tax period' };
@@ -886,7 +886,7 @@ export const taxService = {
 
   getSummary: async (periodId) => {
     try {
-      const response = await api.get(`/api/tax/summary${periodId ? '?period=' + periodId : ''}`);
+      const response = await api.get(`/tax/summary${periodId ? '?period=' + periodId : ''}`);
       return response.data;
     } catch (error) {
       throw error.response?.data || { message: 'Failed to fetch tax summary' };

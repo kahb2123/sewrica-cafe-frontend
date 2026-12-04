@@ -91,9 +91,19 @@ const RecipeTab = ({ readOnly = false }) => {
     }
 
     const recipeItems = [];
-    for (const item of newRecipe.items) {
-      if (!item.ingredient || !item.unit || !item.quantity) {
-        toast.error('Complete all ingredient fields');
+    for (let i = 0; i < newRecipe.items.length; i++) {
+      const item = newRecipe.items[i];
+      const row = i + 1;
+      if (!item.ingredient) {
+        toast.error(`Ingredient row ${row}: please select an ingredient`);
+        return;
+      }
+      if (!item.unit) {
+        toast.error(`Ingredient row ${row}: unit of measure is missing`);
+        return;
+      }
+      if (!item.quantity || Number(item.quantity) <= 0) {
+        toast.error(`Ingredient row ${row}: please enter a valid quantity`);
         return;
       }
       recipeItems.push({

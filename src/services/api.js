@@ -237,10 +237,15 @@ export const authService = {
           STAFF_CREATE: 'staff:create',
           STAFF_UPDATE: 'staff:update',
           STAFF_DELETE: 'staff:delete',
-          MENU_MANAGE: 'menu:manage',
-          INGREDIENTS_MANAGE: 'ingredients:manage',
-          EXPENSES_MANAGE: 'expenses:manage',
-          REPORTS_VIEW: 'reports:view',
+  MENU_MANAGE: 'menu:manage',
+  INGREDIENTS_MANAGE: 'ingredients:manage',
+  EXPENSES_MANAGE: 'expenses:manage',
+
+  MATERIALS_MANAGE: 'materials:manage',
+  MATERIALS_REQUEST: 'materials:request',
+  MATERIALS_VIEW_ALL: 'materials:view_all',
+
+  REPORTS_VIEW: 'reports:view',
           REPORTS_EXPORT: 'reports:export',
           PAYMENTS_PROCESS: 'payments:process',
           PAYMENTS_VIEW: 'payments:view',
@@ -604,6 +609,136 @@ export const expenseService = {
       throw error.response?.data || { message: 'Failed to delete expense' };
     }
   }
+};
+
+// ========== MATERIAL SERVICES ==========
+export const materialService = {
+  getAll: async (params = {}) => {
+    try {
+      const query = new URLSearchParams();
+      Object.entries(params).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && value !== '') {
+          query.append(key, value);
+        }
+      });
+      const queryString = query.toString() ? `?${query.toString()}` : '';
+      const response = await api.get(`/materials${queryString}`);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to fetch materials' };
+    }
+  },
+
+  create: async (materialData) => {
+    try {
+      const response = await api.post('/materials', materialData);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to create material' };
+    }
+  },
+
+  update: async (id, materialData) => {
+    try {
+      const response = await api.put(`/materials/${id}`, materialData);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to update material' };
+    }
+  },
+
+  toggle: async (id) => {
+    try {
+      const response = await api.patch(`/materials/${id}/toggle`);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to toggle material' };
+    }
+  },
+
+  delete: async (id) => {
+    try {
+      const response = await api.delete(`/materials/${id}`);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to delete material' };
+    }
+  },
+
+  createRequest: async (requestData) => {
+    try {
+      const response = await api.post('/materials/requests', requestData);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to record material request' };
+    }
+  },
+
+  getMyRequests: async (params = {}) => {
+    try {
+      const query = new URLSearchParams();
+      Object.entries(params).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && value !== '') {
+          query.append(key, value);
+        }
+      });
+      const queryString = query.toString() ? `?${query.toString()}` : '';
+      const response = await api.get(`/materials/requests/my${queryString}`);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to fetch material requests' };
+    }
+  },
+
+  getAllRequests: async (params = {}) => {
+    try {
+      const query = new URLSearchParams();
+      Object.entries(params).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && value !== '') {
+          query.append(key, value);
+        }
+      });
+      const queryString = query.toString() ? `?${query.toString()}` : '';
+      const response = await api.get(`/materials/requests/all${queryString}`);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to fetch material requests' };
+    }
+  },
+
+  fulfillRequest: async (id) => {
+    try {
+      const response = await api.patch(`/materials/requests/${id}/fulfill`);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to fulfil material request' };
+    }
+  },
+
+  cancelRequest: async (id) => {
+    try {
+      const response = await api.patch(`/materials/requests/${id}/cancel`);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to cancel material request' };
+    }
+  },
+
+  getUsageReport: async (params = {}) => {
+    try {
+      const query = new URLSearchParams();
+      Object.entries(params).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && value !== '') {
+          query.append(key, value);
+        }
+      });
+      const queryString = query.toString() ? `?${query.toString()}` : '';
+      const response = await api.get(`/materials/reports/usage${queryString}`);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to fetch material usage report' };
+    }
+  },
 };
 
 // ========== ADMIN SERVICES ==========
@@ -1544,7 +1679,7 @@ export const ROLE_PERMISSIONS = {
   supply_chain: ['ingredients:manage'],
   cashier: ['orders:view', 'payments:process', 'payments:view', 'staff:view'],
   waiter: ['orders:create'],
-  delivery: ['orders:create', 'orders:view_assigned', 'orders:accept', 'orders:reject', 'orders:start_delivery', 'orders:complete_delivery'],
+  delivery: ['orders:create', 'orders:view_assigned', 'orders:accept', 'orders:reject', 'orders:start_delivery', 'orders:complete_delivery', 'materials:request'],
   cook: ['orders:view_assigned', 'orders:accept', 'orders:reject', 'orders:start_cooking', 'orders:complete_cooking'],
   chef: ['orders:view_assigned', 'orders:accept', 'orders:reject', 'orders:start_cooking', 'orders:complete_cooking'],
   admin: [
@@ -1608,6 +1743,14 @@ export const PAGE_ACCESS = {
   adminIngredients: {
     read: ['admin', 'supply_chain'],
     write: ['admin', 'supply_chain'],
+  },
+  adminMaterials: {
+    read: ['admin'],
+    write: ['admin'],
+  },
+  staffMaterials: {
+    read: ['delivery', 'admin'],
+    write: ['delivery', 'admin'],
   },
   adminExpenses: {
     read: ['admin'],

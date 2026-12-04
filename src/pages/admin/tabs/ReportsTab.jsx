@@ -39,7 +39,8 @@ const PRESETS = [
 
 const TABS = [
   { key: 'items', label: 'Menu Items Report' },
-  { key: 'staff', label: 'Staff Performance Report' }
+  { key: 'staff', label: 'Staff Performance Report' },
+  { key: 'materials', label: 'Material Usage Report' }
 ];
 
 const ROLE_OPTIONS = [
@@ -78,6 +79,9 @@ const ReportsTab = () => {
   const [staffDetail, setStaffDetail] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [exporting, setExporting] = useState(null);
+  const [materialUsage, setMaterialUsage] = useState([]);
+  const [materialSummary, setMaterialSummary] = useState(null);
+  const [materialLoading, setMaterialLoading] = useState(false);
   const requestId = useRef(0);
   const detailRequestId = useRef(0);
 
@@ -173,7 +177,74 @@ const ReportsTab = () => {
     return () => { cancelled = true; };
   }, [activeTab, selectedStaff, range.start, range.end]);
 
+  useEffect(() => {
+    if (activeTab !== 'materials') return;
+    const currentRequestId = ++requestId.current;
+    let cancelled = false;
+    setMaterialLoading(true);
+    const loadMaterialUsage = async () => {
+      try {
+        const response = await adminService.getUsageReport({
+          start: range.start,
+          end: range.end,
+        });
+        if (!cancelled && requestId.current === currentRequestId) {
+          setMaterialUsage(response?.data?.requests || []);
+          setMaterialSummary(response?.data?.summary || null);
+        }
+      } catch (error) {
+        if (!cancelled && requestId.current === currentRequestId) {
+          toast.error(error.message || 'Failed to load material usage report');
+          setMaterialUsage([]);
+          setMaterialSummary(null);
+        }
+      } finally {
+        if (!cancelled && requestId.current === currentRequestId) setMaterialLoading(false);
+      }
+    };
+    loadMaterialUsage();
+    return () => { cancelled = true; };
+  }, [activeTab, range.start, range.end]);
+
   const handleExport = async (format, scope = 'current') => {
+    if (activeTab === 'materials') {
+      setExporting(format);
+      try {
+        const csvRows = [
+          ['Material', 'Category', 'Quantity', 'Unit Price (ETB)', 'Total (ETB)', 'Delivery Staff', 'Role', 'Order Number', 'Requested At', 'Status'],
+          ...materialUsage.map((row) => [
+            row.materialName || '—',
+            row.materialCategory || '—',
+            row.quantity,
+            Number(row.unitPrice || 0).toFixed(2),
+            (Number(row.unitPrice || 0) * Number(row.quantity || 0)).toFixed(2),
+            row.requestedBy?.name || '—',
+            row.requestedBy?.role || '—',
+            row.orderNumber || '—',
+            new Date(row.createdAt).toLocaleString(),
+            row.status || '—',
+          ]),
+        ];
+        const csvContent = csvRows
+          .map((row) => row.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','))
+          .join('\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = window.URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.setAttribute('download', `sewrica-material-usage-${range.start}-to-${range.end}.csv`);
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+        toast.success('Material usage exported as CSV');
+      } catch (error) {
+        toast.error(error.message || 'Failed to export material usage');
+      } finally {
+        setExporting(null);
+      }
+      return;
+    }
     setExporting(format);
     try {
       const isIndividual = scope === 'current' && activeTab === 'staff' && selectedStaff;
@@ -777,6 +848,87 @@ const ReportsTab = () => {
                     />
                   </div>
                 )}
+              </>
+            )}
+          </section>
+        )}
+
+        {activeTab === 'materials' && (
+          <section className="report-section">
+            <div className="dashboard-controls">
+              <button
+                className="btn-export btn-csv"
+                onClick={() => handleExport('csv')}
+                disabled={exporting === 'csv' || exporting === 'pdf' || materialLoading}
+              >
+                {exporting === 'csv' ? 'Exporting...' : 'Export Materials CSV'}
+              </button>
+            </div>
+            {materialLoading ? (
+              <div className="loading-state">Loading material usage data...</div>
+            ) : materialUsage.length === 0 ? (
+              <div className="empty-state">No material usage recorded for the selected period.</div>
+            ) : (
+              <>
+                {materialSummary && (
+                  <div className="kpi-cards">
+                    <div className="kpi-card">
+                      <span className="kpi-label">Material Requests</span>
+                      <strong className="kpi-value">{materialSummary.totalRequests || 0}</strong>
+                    </div>
+                    <div className="kpi-card">
+                      <span className="kpi-label">Total Quantity</span>
+                      <strong className="kpi-value">{materialSummary.totalQuantity || 0}</strong>
+                    </div>
+                    <div className="kpi-card">
+                      <span className="kpi-label">Total Value</span>
+                      <strong className="kpi-value">{formatMoney(materialSummary.totalValue || 0)}</strong>
+                    </div>
+                  </div>
+                )}
+                <div className="table-card">
+                  <h2>Material Usage Log</h2>
+                  <div className="table-responsive">
+                    <table className="report-table">
+                      <thead>
+                        <tr>
+                          <th>Material</th>
+                          <th>Category</th>
+                          <th>Qty</th>
+                          <th>Unit Price (ETB)</th>
+                          <th>Total (ETB)</th>
+                          <th>Delivery Staff</th>
+                          <th>Role</th>
+                          <th>Order Number</th>
+                          <th>Requested At</th>
+                          <th>Status</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {materialUsage.map((row) => (
+                          <tr key={row._id}>
+                            <td className="item-name">{row.materialName || '—'}</td>
+                            <td>{row.materialCategory || '—'}</td>
+                            <td className="num-cell">{row.quantity}</td>
+                            <td className="num-cell">{formatMoney(row.unitPrice || 0)}</td>
+                            <td className="num-cell">
+                              {(Number(row.unitPrice || 0) * Number(row.quantity || 0)).toFixed(2)}
+                            </td>
+                            <td>{row.requestedBy?.name || '—'}</td>
+                            <td>{row.requestedBy?.role || '—'}</td>
+                            <td>#{row.orderNumber || '—'}</td>
+                            <td>{new Date(row.createdAt).toLocaleString()}</td>
+                            <td>
+                              <span className={`material-status-${(row.status || 'pending').toLowerCase()}`}>
+                                {(row.status || 'pending').charAt(0).toUpperCase() + (row.status || 'pending').slice(1)}
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
               </>
             )}
           </section>

@@ -24,6 +24,7 @@ const Sidebar = ({
     { id: 'kitchen', icon: '🍳', label: 'Kitchen Display', page: 'staffOrdersCooking' },
     { id: 'staff', icon: '👨‍🍳', label: 'Staff', page: 'adminStaff' },
     { id: 'menu', icon: '🍽️', label: 'Menu Items', page: 'adminMenu' },
+    { id: 'materials', icon: '📦', label: 'Materials', page: 'adminMaterials' },
     { id: 'stock', icon: '🔄', label: 'Stock In / Out', page: 'adminIngredients' },
     { id: 'expenses', icon: '💸', label: 'Expenses', page: 'adminExpenses' },
     { id: 'reports', icon: '📈', label: 'Reports', page: 'adminReports' },

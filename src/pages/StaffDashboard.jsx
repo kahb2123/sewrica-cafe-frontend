@@ -13,6 +13,7 @@ import StockTab from './admin/tabs/StockTab';
 import ExpenseTab from './admin/tabs/ExpenseTab';
 import StaffOrderEntry from './staff/StaffOrderEntry';
 import StaffProfile from './staff/StaffProfile';
+import MaterialMenu from './staff/MaterialMenu';
 import { toast } from 'react-toastify';
 import scrollToPageTop from '../utils/scrollToPageTop';
 import './StaffDashboard.css';
@@ -433,6 +434,9 @@ const StaffDashboard = () => {
     if (canReadPage('adminExpenses')) {
       tabs.push({ id: 'expenses', label: t('Expenses'), icon: '💸' });
     }
+    if (hasRole('delivery')) {
+      tabs.push({ id: 'materials', label: t('Materials'), icon: '📦' });
+    }
     tabs.push({ id: 'profile', label: t('My Profile'), icon: '👤' });
     return tabs;
   };
@@ -720,6 +724,12 @@ const StaffDashboard = () => {
         {activeTab === 'expenses' && canReadPage('adminExpenses') && (
           <div className="page-wrapper">
             <ExpenseTab readOnly={!canWritePage('adminExpenses')} />
+          </div>
+        )}
+
+        {activeTab === 'materials' && hasRole('delivery') && (
+          <div className="page-wrapper">
+            <MaterialMenu />
           </div>
         )}
 

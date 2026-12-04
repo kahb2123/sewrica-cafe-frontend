@@ -17,6 +17,7 @@ import OverviewTab from './tabs/OverviewTab';
 import OrdersTab from './tabs/OrdersTab';
 import StaffTab from './tabs/StaffTab';
 import MenuTab from './tabs/MenuTab';
+import MaterialTab from './tabs/MaterialTab';
 import StockTab from './tabs/StockTab';
 import ExpenseTab from './tabs/ExpenseTab';
 import ReportsTab from './tabs/ReportsTab';
@@ -32,6 +33,7 @@ const ADMIN_TAB_IDS = new Set([
   'kitchen',
   'staff',
   'menu',
+  'materials',
   'stock',
   'expenses',
   'reports',
@@ -198,6 +200,8 @@ const renderContent = () => {
         return <StaffTab />;
       case 'menu':
         return <MenuTab />;
+      case 'materials':
+        return <MaterialTab />;
       case 'stock':
         return <StockTab />;
       case 'expenses':

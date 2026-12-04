@@ -51,6 +51,10 @@ const RecipeTab = ({ readOnly = false }) => {
     () => Object.fromEntries(menuItems.map(m => [m._id, m])),
     [menuItems]
   );
+  const uomByAbbreviation = useMemo(
+    () => Object.fromEntries(uoms.map(u => [u.abbreviation, u._id])),
+    [uoms]
+  );
 
   const addRecipeItem = () => {
     setNewRecipe(prev => ({
@@ -232,7 +236,7 @@ const RecipeTab = ({ readOnly = false }) => {
                     const ing = ingredients.find(i => i._id === e.target.value);
                     updateRecipeItemField(index, 'ingredient', e.target.value);
                     updateRecipeItemField(index, 'ingredientName', ing ? ing.name : '');
-                    updateRecipeItemField(index, 'unit', ing ? ing.unit : '');
+                    updateRecipeItemField(index, 'unit', ing ? uomByAbbreviation[ing.unit] || '' : '');
                   }}
                 >
                   <option value="">Select ingredient</option>

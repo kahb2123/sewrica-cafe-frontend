@@ -263,14 +263,6 @@ const RecipeTab = ({ readOnly = false }) => {
             ))}
             <button type="button" onClick={addRecipeItem}>+ Add ingredient</button>
 
-            <label htmlFor="recipe-instructions2">Instructions (optional)</label>
-            <textarea
-              id="recipe-instructions2"
-              value={newRecipe.instructions}
-              onChange={e => setNewRecipe({ ...newRecipe, instructions: e.target.value })}
-              rows={2}
-            />
-
             <button type="submit" disabled={submitting}>Create recipe</button>
             <button type="button" onClick={() => setActiveView('list')} className="stock-delete">Cancel</button>
           </form>

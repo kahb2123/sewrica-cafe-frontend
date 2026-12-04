@@ -540,6 +540,360 @@ export const ingredientService = {
   }
 };
 
+// ========== INGREDIENT CATEGORY SERVICES ==========
+export const ingredientCategoryService = {
+  getAll: async () => {
+    try {
+      const response = await api.get('/api/ingredient-categories');
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to fetch ingredient categories' };
+    }
+  },
+
+  create: async (categoryData) => {
+    try {
+      const response = await api.post('/api/ingredient-categories', categoryData);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to create ingredient category' };
+    }
+  },
+
+  update: async (id, categoryData) => {
+    try {
+      const response = await api.patch(`/api/ingredient-categories/${id}`, categoryData);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to update ingredient category' };
+    }
+  },
+
+  delete: async (id) => {
+    try {
+      const response = await api.delete(`/api/ingredient-categories/${id}`);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to delete ingredient category' };
+    }
+  }
+};
+
+// ========== UOM SERVICES ==========
+export const uomService = {
+  getAll: async () => {
+    try {
+      const response = await api.get('/api/uom');
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to fetch units of measure' };
+    }
+  },
+
+  create: async (uomData) => {
+    try {
+      const response = await api.post('/api/uom', uomData);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to create unit of measure' };
+    }
+  },
+
+  update: async (id, uomData) => {
+    try {
+      const response = await api.patch(`/api/uom/${id}`, uomData);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to update unit of measure' };
+    }
+  },
+
+  delete: async (id) => {
+    try {
+      const response = await api.delete(`/api/uom/${id}`);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to delete unit of measure' };
+    }
+  }
+};
+
+// ========== SUPPLIER SERVICES ==========
+export const supplierService = {
+  getAll: async () => {
+    try {
+      const response = await api.get('/api/suppliers');
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to fetch suppliers' };
+    }
+  },
+
+  create: async (supplierData) => {
+    try {
+      const response = await api.post('/api/suppliers', supplierData);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to create supplier' };
+    }
+  },
+
+  update: async (id, supplierData) => {
+    try {
+      const response = await api.patch(`/api/suppliers/${id}`, supplierData);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to update supplier' };
+    }
+  },
+
+  delete: async (id) => {
+    try {
+      const response = await api.delete(`/api/suppliers/${id}`);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to delete supplier' };
+    }
+  }
+};
+
+// ========== RECIPE SERVICES ==========
+export const recipeService = {
+  getAll: async () => {
+    try {
+      const response = await api.get('/api/recipes');
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to fetch recipes' };
+    }
+  },
+
+  create: async (recipeData) => {
+    try {
+      const response = await api.post('/api/recipes', recipeData);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to create recipe' };
+    }
+  },
+
+  update: async (id, recipeData) => {
+    try {
+      const response = await api.patch(`/api/recipes/${id}`, recipeData);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to update recipe' };
+    }
+  },
+
+  delete: async (id) => {
+    try {
+      const response = await api.delete(`/api/recipes/${id}`);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to delete recipe' };
+    }
+  },
+
+  toggleArchive: async (id, isActive) => {
+    try {
+      const response = await api.patch(`/api/recipes/${id}/archive`, { isActive });
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to toggle recipe archive' };
+    }
+  }
+};
+
+// ========== PURCHASE ORDER SERVICES ==========
+export const purchaseOrderService = {
+  getAll: async () => {
+    try {
+      const response = await api.get('/api/purchase-orders');
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to fetch purchase orders' };
+    }
+  },
+
+  create: async (poData) => {
+    try {
+      const response = await api.post('/api/purchase-orders', poData);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to create purchase order' };
+    }
+  },
+
+  receive: async (id, receiveData) => {
+    try {
+      const response = await api.post(`/api/purchase-orders/${id}/receive`, receiveData);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to receive purchase order' };
+    }
+  },
+
+  cancel: async (id) => {
+    try {
+      const response = await api.post(`/api/purchase-orders/${id}/cancel`);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to cancel purchase order' };
+    }
+  }
+};
+
+// ========== STOCK ADJUSTMENT SERVICES ==========
+export const stockAdjustmentService = {
+  getAll: async () => {
+    try {
+      const response = await api.get('/api/stock-adjustments');
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to fetch stock adjustments' };
+    }
+  },
+
+  create: async (adjustmentData) => {
+    try {
+      const response = await api.post('/api/stock-adjustments', adjustmentData);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to create stock adjustment' };
+    }
+  }
+};
+
+// ========== WASTE RECORD SERVICES ==========
+export const wasteRecordService = {
+  getAll: async () => {
+    try {
+      const response = await api.get('/api/waste-records');
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to fetch waste records' };
+    }
+  },
+
+  create: async (wasteData) => {
+    try {
+      const response = await api.post('/api/waste-records', wasteData);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to create waste record' };
+    }
+  }
+};
+
+// ========== FINANCIAL SERVICES ==========
+export const financialService = {
+  getAll: async (params = {}) => {
+    try {
+      const response = await api.get('/api/financial-transactions', { params });
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to fetch financial transactions' };
+    }
+  },
+
+  getSummary: async (params = {}) => {
+    try {
+      const response = await api.get('/api/financial-transactions/summary', { params });
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to fetch financial summary' };
+    }
+  },
+
+  reverse: async (id, reason) => {
+    try {
+      const response = await api.post(`/api/financial-transactions/${id}/reverse`, { reason });
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to reverse transaction' };
+    }
+  }
+};
+
+// ========== SUPPLIER PAYMENT SERVICES ==========
+export const supplierPaymentService = {
+  getAll: async () => {
+    try {
+      const response = await api.get('/api/supplier-payments');
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to fetch supplier payments' };
+    }
+  },
+
+  create: async (paymentData) => {
+    try {
+      const response = await api.post('/api/supplier-payments', paymentData);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to create supplier payment' };
+    }
+  }
+};
+
+// ========== TAX SERVICES ==========
+export const taxService = {
+  getSettings: async () => {
+    try {
+      const response = await api.get('/api/tax/settings');
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to fetch tax settings' };
+    }
+  },
+
+  saveSettings: async (settingsData) => {
+    try {
+      const response = await api.post('/api/tax/settings', settingsData);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to save tax settings' };
+    }
+  },
+
+  getPeriods: async () => {
+    try {
+      const response = await api.get('/api/tax/periods');
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to fetch tax periods' };
+    }
+  },
+
+  createPeriod: async (periodData) => {
+    try {
+      const response = await api.post('/api/tax/periods', periodData);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to create tax period' };
+    }
+  },
+
+  closePeriod: async (id, status) => {
+    try {
+      const response = await api.post(`/api/tax/periods/${id}/close`, { status });
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to close tax period' };
+    }
+  },
+
+  getSummary: async (periodId) => {
+    try {
+      const response = await api.get(`/api/tax/summary${periodId ? '?period=' + periodId : ''}`);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to fetch tax summary' };
+    }
+  }
+};
+
 // ========== EXPENSE SERVICES ==========
 export const expenseService = {
   getAll: async (params = {}) => {
@@ -1676,7 +2030,7 @@ export const getOrderNumberLabel = (orderNumber) => {
 // ========== PERMISSIONS CONSTANTS ==========
 export const ROLE_PERMISSIONS = {
   customer: ['orders:view'],
-  supply_chain: ['ingredients:manage'],
+  supply_chain: ['ingredients:manage', 'recipes:manage', 'purchase_orders:manage', 'stock_adjustments:manage', 'waste_records:manage', 'suppliers:manage', 'uom:manage'],
   cashier: ['orders:view', 'payments:process', 'payments:view', 'staff:view'],
   waiter: ['orders:create'],
   delivery: ['orders:create', 'orders:view_assigned', 'orders:accept', 'orders:reject', 'orders:start_delivery', 'orders:complete_delivery', 'materials:request'],
@@ -1690,8 +2044,12 @@ export const ROLE_PERMISSIONS = {
     'orders:view_assigned',
     'staff:view', 'staff:create', 'staff:update', 'staff:delete',
     'menu:manage', 'ingredients:manage', 'expenses:manage',
+    'recipes:manage', 'purchase_orders:manage', 'stock_adjustments:manage',
+    'waste_records:manage', 'financials:view', 'financials:manage',
+    'tax:manage', 'suppliers:manage', 'uom:manage',
     'reports:view', 'reports:export',
     'payments:process', 'payments:view',
+    'materials:manage', 'materials:request', 'materials:view_all',
   ],
 };
 
@@ -1756,6 +2114,38 @@ export const PAGE_ACCESS = {
     read: ['admin'],
     write: ['admin'],
   },
+  adminRecipes: {
+    read: ['admin', 'supply_chain', 'cook'],
+    write: ['admin', 'supply_chain'],
+  },
+  adminPurchaseOrders: {
+    read: ['admin', 'supply_chain'],
+    write: ['admin', 'supply_chain'],
+  },
+  adminStockAdjustments: {
+    read: ['admin', 'supply_chain'],
+    write: ['admin', 'supply_chain'],
+  },
+  adminWasteRecords: {
+    read: ['admin', 'supply_chain', 'cook'],
+    write: ['admin', 'supply_chain', 'cook'],
+  },
+  adminFinancials: {
+    read: ['admin', 'cashier'],
+    write: ['admin'],
+  },
+  adminTax: {
+    read: ['admin'],
+    write: ['admin'],
+  },
+  adminSuppliers: {
+    read: ['admin', 'supply_chain'],
+    write: ['admin'],
+  },
+  adminUom: {
+    read: ['admin', 'supply_chain'],
+    write: ['admin'],
+  },
   adminUsers: {
     read: ['admin'],
     write: ['admin'],
@@ -1809,6 +2199,15 @@ export const PERMISSIONS = {
   MENU_MANAGE: 'menu:manage',
   INGREDIENTS_MANAGE: 'ingredients:manage',
   EXPENSES_MANAGE: 'expenses:manage',
+  RECIPES_MANAGE: 'recipes:manage',
+  PURCHASE_ORDERS_MANAGE: 'purchase_orders:manage',
+  STOCK_ADJUSTMENTS_MANAGE: 'stock_adjustments:manage',
+  WASTE_RECORDS_MANAGE: 'waste_records:manage',
+  FINANCIALS_VIEW: 'financials:view',
+  FINANCIALS_MANAGE: 'financials:manage',
+  TAX_MANAGE: 'tax:manage',
+  SUPPLIERS_MANAGE: 'suppliers:manage',
+  UOM_MANAGE: 'uom:manage',
   REPORTS_VIEW: 'reports:view',
   REPORTS_EXPORT: 'reports:export',
   PAYMENTS_PROCESS: 'payments:process',

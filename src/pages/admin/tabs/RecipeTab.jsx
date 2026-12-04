@@ -1,0 +1,333 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { toast } from 'react-toastify';
+import { useAuth } from '../../../context/AuthContext';
+import {
+  recipeService,
+  ingredientService,
+  uomService,
+  menuService
+} from '../../../services/api';
+import './StockTab.css';
+
+const currency = new Intl.NumberFormat('en-ET', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+const RecipeTab = ({ readOnly = false }) => {
+  const { user } = useAuth();
+  const [recipes, setRecipes] = useState([]);
+  const [ingredients, setIngredients] = useState([]);
+  const [uoms, setUoms] = useState([]);
+  const [menuItems, setMenuItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [newRecipe, setNewRecipe] = useState({
+    menuItem: '', category: 'other', prepTime: '', preparationYield: '1',
+    portionSize: '1 portion', instructions: '', items: []
+  });
+  const [activeView, setActiveView] = useState('list');
+
+  const loadData = useCallback(async () => {
+    try {
+      setLoading(true);
+      const [recipeRes, ingredientRes, uomRes, menuRes] = await Promise.all([
+        recipeService.getAll(),
+        ingredientService.getAll(),
+        uomService.getAll(),
+        menuService.getAllItems({ includeUnavailable: true })
+      ]);
+      setRecipes(recipeRes.data || []);
+      setIngredients(ingredientRes.data || []);
+      setUoms(uomRes.data || []);
+      setMenuItems(menuRes.data || menuRes.data || []);
+    } catch (error) {
+      toast.error(error.message || 'Failed to load recipes');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { loadData(); }, [loadData]);
+
+  const menuItemById = useMemo(
+    () => Object.fromEntries(menuItems.map(m => [m._id, m])),
+    [menuItems]
+  );
+
+  const addRecipeItem = () => {
+    setNewRecipe(prev => ({
+      ...prev,
+      items: [...prev.items, { ingredient: '', ingredientName: '', unit: '', quantity: '', notes: '' }]
+    }));
+  };
+
+  const removeRecipeItem = (index) => {
+    setNewRecipe(prev => ({
+      ...prev,
+      items: prev.items.filter((_, i) => i !== index)
+    }));
+  };
+
+  const updateRecipeItemField = (index, field, value) => {
+    setNewRecipe(prev => ({
+      ...prev,
+      items: prev.items.map((item, i) => i === index ? { ...item, [field]: value } : item)
+    }));
+  };
+
+  const createRecipe = async (event) => {
+    event.preventDefault();
+    if (readOnly) return;
+
+    if (!newRecipe.menuItem) {
+      toast.error('Select a menu item');
+      return;
+    }
+    if (!newRecipe.items || newRecipe.items.length === 0) {
+      toast.error('Add at least one ingredient');
+      return;
+    }
+
+    const recipeItems = [];
+    for (const item of newRecipe.items) {
+      if (!item.ingredient || !item.unit || !item.quantity) {
+        toast.error('Complete all ingredient fields');
+        return;
+      }
+      recipeItems.push({
+        ingredient: item.ingredient,
+        ingredientName: item.ingredientName,
+        unit: item.unit,
+        quantity: Number(item.quantity),
+        notes: item.notes || ''
+      });
+    }
+
+    try {
+      setSubmitting(true);
+      const response = await recipeService.create({
+        menuItem: newRecipe.menuItem,
+        category: newRecipe.category,
+        prepTime: newRecipe.prepTime,
+        preparationYield: Number(newRecipe.preparationYield) || 1,
+        portionSize: newRecipe.portionSize,
+        instructions: newRecipe.instructions,
+        items: recipeItems,
+        createdByName: user?.name || ''
+      });
+      setRecipes(current => [response.data, ...current]);
+      setNewRecipe({
+        menuItem: '', category: 'other', prepTime: '', preparationYield: '1',
+        portionSize: '1 portion', instructions: '', items: []
+      });
+      toast.success('Recipe created');
+      loadData();
+    } catch (error) {
+      toast.error(error.message || 'Failed to create recipe');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const toggleArchive = async (id, isActive) => {
+    if (readOnly) return;
+    try {
+      await recipeService.toggleArchive(id, !isActive);
+      setRecipes(current => current.map(r =>
+        r._id === id ? { ...r, isActive: !isActive } : r
+      ));
+      toast.success(`Recipe ${!isActive ? 'archived' : 'restored'}`);
+    } catch (error) {
+      toast.error(error.message || 'Failed to update recipe');
+    }
+  };
+
+  if (loading) return <div className="stock-tab stock-loading">Loading recipes...</div>;
+
+  return (
+    <section className="stock-tab">
+      <div className="stock-header">
+        <div>
+          <p className="stock-eyebrow">Recipe costing</p>
+          <h1>Menu item recipes</h1>
+          <p>Define ingredients and quantities for each menu item to calculate food cost and profit margin.</p>
+        </div>
+        {!readOnly && (
+          <button className="stock-refresh" onClick={() => setActiveView('new')} type="button">
+            + New recipe
+          </button>
+        )}
+      </div>
+
+      {activeView === 'new' ? (
+        <div className="stock-form-card">
+          <h2>Create recipe</h2>
+          <form onSubmit={createRecipe}>
+            <label htmlFor="recipe-menu-item">Menu item</label>
+            <select
+              id="recipe-menu-item"
+              value={newRecipe.menuItem}
+              onChange={e => setNewRecipe({ ...newRecipe, menuItem: e.target.value })}
+            >
+              <option value="">Select menu item</option>
+              {menuItems.map(m => (
+                <option key={m._id} value={m._id}>
+                  {m.name} (ETB {currency.format(m.price)})
+                </option>
+              ))}
+            </select>
+
+            <label htmlFor="recipe-category">Category</label>
+            <select
+              id="recipe-category"
+              value={newRecipe.category}
+              onChange={e => setNewRecipe({ ...newRecipe, category: e.target.value })}
+            >
+              <option value="other">Other</option>
+              <option value="beverages">Beverages</option>
+              <option value="desserts">Desserts</option>
+              <option value="traditional">Traditional</option>
+              <option value="fastfood">Fast food</option>
+            </select>
+
+            <label htmlFor="recipe-yield">Preparation yield (portions)</label>
+            <input
+              id="recipe-yield"
+              type="number"
+              min="0.01"
+              step="0.01"
+              value={newRecipe.preparationYield}
+              onChange={e => setNewRecipe({ ...newRecipe, preparationYield: e.target.value })}
+            />
+
+            <label htmlFor="recipe-portion">Portion size</label>
+            <input
+              id="recipe-portion"
+              value={newRecipe.portionSize}
+              onChange={e => setNewRecipe({ ...newRecipe, portionSize: e.target.value })}
+              placeholder="e.g. 1 plate"
+            />
+
+            <label htmlFor="recipe-prep">Prep time</label>
+            <input
+              id="recipe-prep"
+              value={newRecipe.prepTime}
+              onChange={e => setNewRecipe({ ...newRecipe, prepTime: e.target.value })}
+              placeholder="e.g. 15 min"
+            />
+
+            <label htmlFor="recipe-instructions">Instructions</label>
+            <textarea
+              id="recipe-instructions"
+              value={newRecipe.instructions}
+              onChange={e => setNewRecipe({ ...newRecipe, instructions: e.target.value })}
+              rows={3}
+            />
+
+            <h3>Ingredients</h3>
+            {newRecipe.items.map((item, index) => (
+              <div key={index} className="stock-form-row">
+                <select
+                  value={item.ingredient}
+                  onChange={e => {
+                    const ing = ingredients.find(i => i._id === e.target.value);
+                    updateRecipeItemField(index, 'ingredient', e.target.value);
+                    updateRecipeItemField(index, 'ingredientName', ing ? ing.name : '');
+                    updateRecipeItemField(index, 'unit', ing ? ing.unit : '');
+                  }}
+                >
+                  <option value="">Select ingredient</option>
+                  {ingredients.map(ing => (
+                    <option key={ing._id} value={ing._id}>{ing.name} ({ing.unit})</option>
+                  ))}
+                </select>
+                <select
+                  value={item.unit}
+                  onChange={e => updateRecipeItemField(index, 'unit', e.target.value)}
+                >
+                  {uoms.map(u => <option key={u._id} value={u._id}>{u.abbreviation}</option>)}
+                </select>
+                <input
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  value={item.quantity}
+                  onChange={e => updateRecipeItemField(index, 'quantity', e.target.value)}
+                  placeholder="Qty"
+                />
+                <button type="button" onClick={() => removeRecipeItem(index)}>Remove</button>
+              </div>
+            ))}
+            <button type="button" onClick={addRecipeItem}>+ Add ingredient</button>
+
+            <label htmlFor="recipe-instructions2">Instructions (optional)</label>
+            <textarea
+              id="recipe-instructions2"
+              value={newRecipe.instructions}
+              onChange={e => setNewRecipe({ ...newRecipe, instructions: e.target.value })}
+              rows={2}
+            />
+
+            <button type="submit" disabled={submitting}>Create recipe</button>
+            <button type="button" onClick={() => setActiveView('list')} className="stock-delete">Cancel</button>
+          </form>
+        </div>
+      ) : (
+        <>
+          <div className="stock-stats">
+            <div><span>Total recipes</span><strong>{recipes.length}</strong></div>
+            <div><span>Active</span><strong>{recipes.filter(r => r.isActive).length}</strong></div>
+          </div>
+
+          <div className="stock-table-wrap">
+            <table className="stock-table">
+              <thead>
+                <tr>
+                  <th>Menu item</th>
+                  <th>Selling price</th>
+                  <th>Recipe cost</th>
+                  <th>Food cost %</th>
+                  <th>Gross margin %</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {recipes.map(recipe => {
+                  const latest = recipe.latestVersion;
+                  const menuItem = menuItemById[recipe.menuItem];
+                  return (
+                    <tr key={recipe._id}>
+                      <td>
+                        <strong>{recipe.menuItemName || (menuItem ? menuItem.name : 'Unknown')}</strong>
+                      </td>
+                      <td>ETB {currency.format(recipe.menuItemSellingPrice || 0)}</td>
+                      <td>ETB {currency.format(latest ? latest.totalRecipeCost : 0)}</td>
+                      <td>{latest ? latest.foodCostPercent : 0}%</td>
+                      <td>{latest ? latest.grossProfitMarginPercent : 0}%</td>
+                      <td>
+                        <span className={recipe.isActive ? 'stock-active' : 'stock-archived'}>
+                          {recipe.isActive ? 'Active' : 'Archived'}
+                        </span>
+                      </td>
+                      <td>
+                        {!readOnly && (
+                          <button
+                            className="stock-delete"
+                            onClick={() => toggleArchive(recipe._id, recipe.isActive)}
+                          >
+                            {recipe.isActive ? 'Archive' : 'Restore'}
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </section>
+  );
+};
+
+export default RecipeTab;

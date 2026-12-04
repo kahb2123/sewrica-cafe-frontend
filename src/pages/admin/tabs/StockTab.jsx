@@ -4,6 +4,11 @@ import { useAuth } from '../../../context/AuthContext';
 import { ingredientService } from '../../../services/api';
 import Pagination from '../../../components/Pagination';
 import usePagination from '../../../hooks/usePagination';
+import RecipeTab from './RecipeTab';
+import PurchaseOrderTab from './PurchaseOrderTab';
+import InventoryTab from './InventoryTab';
+import FinancialTab from './FinancialTab';
+import TaxTab from './TaxTab';
 import './StockTab.css';
 
 const currency = new Intl.NumberFormat('en-ET', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -76,6 +81,7 @@ const StockTab = ({ readOnly = false }) => {
   const [withdrawal, setWithdrawal] = useState(emptyWithdrawal);
   const [newIngredient, setNewIngredient] = useState(emptyNewIngredient);
   const [activeView, setActiveView] = useState('manage');
+  const [activeSubTab, setActiveSubTab] = useState('manage');
   const [reportPeriod, setReportPeriod] = useState('monthly');
   const [reportRange, setReportRange] = useState(() => getPeriodRange('monthly'));
   const [movementReport, setMovementReport] = useState(null);
@@ -439,6 +445,58 @@ const StockTab = ({ readOnly = false }) => {
     return <div className="stock-tab stock-loading">Loading stock...</div>;
   }
 
+  // Sub-tab views: Recipes, Purchase Orders, Inventory, Financials, Tax
+  if (activeSubTab === 'recipes') {
+    return (
+      <>
+        <button className="stock-refresh stock-sub-back" onClick={() => setActiveSubTab('manage')} type="button">
+          ← Back to Stock In / Out
+        </button>
+        <RecipeTab readOnly={readOnly} />
+      </>
+    );
+  }
+  if (activeSubTab === 'purchase-orders') {
+    return (
+      <>
+        <button className="stock-refresh stock-sub-back" onClick={() => setActiveSubTab('manage')} type="button">
+          ← Back to Stock In / Out
+        </button>
+        <PurchaseOrderTab readOnly={readOnly} />
+      </>
+    );
+  }
+  if (activeSubTab === 'inventory') {
+    return (
+      <>
+        <button className="stock-refresh stock-sub-back" onClick={() => setActiveSubTab('manage')} type="button">
+          ← Back to Stock In / Out
+        </button>
+        <InventoryTab readOnly={readOnly} />
+      </>
+    );
+  }
+  if (activeSubTab === 'financials') {
+    return (
+      <>
+        <button className="stock-refresh stock-sub-back" onClick={() => setActiveSubTab('manage')} type="button">
+          ← Back to Stock In / Out
+        </button>
+        <FinancialTab readOnly={readOnly} />
+      </>
+    );
+  }
+  if (activeSubTab === 'tax') {
+    return (
+      <>
+        <button className="stock-refresh stock-sub-back" onClick={() => setActiveSubTab('manage')} type="button">
+          ← Back to Stock In / Out
+        </button>
+        <TaxTab readOnly={readOnly} />
+      </>
+    );
+  }
+
   if (activeView === 'report') {
     const reasonCards = [
       { key: 'consumption', label: 'Used for cooking' },
@@ -719,8 +777,53 @@ const StockTab = ({ readOnly = false }) => {
         </div>
         <div className="stock-header-actions">
           <button className="stock-refresh" onClick={() => loadData(false)} type="button">Refresh</button>
-          <button className="stock-report-open" onClick={() => setActiveView('report')} type="button">
+          <button className="stock-report-open" onClick={() => { setActiveView('report'); setActiveSubTab('manage'); }} type="button">
             View stock report
+          </button>
+        </div>
+
+        <div className="stock-sub-nav">
+          <button
+            className={activeSubTab === 'manage' ? 'stock-sub-tab active' : 'stock-sub-tab'}
+            onClick={() => { setActiveSubTab('manage'); setActiveView('manage'); }}
+            type="button"
+          >
+            🔄 Stock In / Out
+          </button>
+          <button
+            className={activeSubTab === 'recipes' ? 'stock-sub-tab active' : 'stock-sub-tab'}
+            onClick={() => setActiveSubTab('recipes')}
+            type="button"
+          >
+            🧾 Recipes
+          </button>
+          <button
+            className={activeSubTab === 'purchase-orders' ? 'stock-sub-tab active' : 'stock-sub-tab'}
+            onClick={() => setActiveSubTab('purchase-orders')}
+            type="button"
+          >
+            📋 Purchase Orders
+          </button>
+          <button
+            className={activeSubTab === 'inventory' ? 'stock-sub-tab active' : 'stock-sub-tab'}
+            onClick={() => setActiveSubTab('inventory')}
+            type="button"
+          >
+            📊 Inventory
+          </button>
+          <button
+            className={activeSubTab === 'financials' ? 'stock-sub-tab active' : 'stock-sub-tab'}
+            onClick={() => setActiveSubTab('financials')}
+            type="button"
+          >
+            💰 Financials
+          </button>
+          <button
+            className={activeSubTab === 'tax' ? 'stock-sub-tab active' : 'stock-sub-tab'}
+            onClick={() => setActiveSubTab('tax')}
+            type="button"
+          >
+            🧾 Tax
           </button>
         </div>
       </div>

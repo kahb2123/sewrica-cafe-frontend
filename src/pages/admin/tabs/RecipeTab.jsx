@@ -188,7 +188,7 @@ const RecipeTab = ({ readOnly = false }) => {
               <option value="fastfood">Fast food</option>
             </select>
 
-            <label htmlFor="recipe-yield">Preparation yield (portions)</label>
+            <label htmlFor="recipe-yield">Total servings this recipe makes</label>
             <input
               id="recipe-yield"
               type="number"
@@ -196,9 +196,10 @@ const RecipeTab = ({ readOnly = false }) => {
               step="0.01"
               value={newRecipe.preparationYield}
               onChange={e => setNewRecipe({ ...newRecipe, preparationYield: e.target.value })}
+              placeholder="e.g. 4"
             />
 
-            <label htmlFor="recipe-portion">Portion size</label>
+            <label htmlFor="recipe-portion">Size of one serving</label>
             <input
               id="recipe-portion"
               value={newRecipe.portionSize}

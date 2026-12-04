@@ -244,12 +244,6 @@ const RecipeTab = ({ readOnly = false }) => {
                     <option key={ing._id} value={ing._id}>{ing.name} ({ing.unit})</option>
                   ))}
                 </select>
-                <select
-                  value={item.unit}
-                  onChange={e => updateRecipeItemField(index, 'unit', e.target.value)}
-                >
-                  {uoms.map(u => <option key={u._id} value={u._id}>{u.abbreviation}</option>)}
-                </select>
                 <input
                   type="number"
                   min="0.01"

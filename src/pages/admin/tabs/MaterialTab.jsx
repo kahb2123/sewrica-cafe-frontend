@@ -66,7 +66,7 @@ const MaterialTab = () => {
 
   const fetchMaterialRequests = useCallback(async () => {
     try {
-      const response = await materialService.getAllRequests({ status: 'pending' });
+      const response = await materialService.getAllRequests({});
       const list = Array.isArray(response?.requests) ? response.requests : [];
       setMaterialRequests(list);
     } catch (error) {
@@ -412,7 +412,7 @@ const MaterialTab = () => {
               <p className="eyebrow">{t('Material Display')}</p>
               <h1 className="page-title">{t('Material Requests')}</h1>
               <p className="page-subtitle">
-                {t('View and manage delivery staff material requests. Fulfil to decrease stock, return to increase stock.')}
+                {t('View all delivery staff material requests. Fulfil pending requests to decrease stock, complete returned requests to increase stock.')}
               </p>
             </div>
             <button className="btn-refresh" onClick={fetchMaterialRequests} type="button">
@@ -423,7 +423,7 @@ const MaterialTab = () => {
           {materialRequests.length === 0 ? (
             <div className="empty-state">
               <div className="empty-icon">📭</div>
-              <h3>{t('No Pending Material Requests')}</h3>
+              <h3>          {t('No Material Requests')}</h3>
               <p>{t('Delivery staff material requests will appear here.')}</p>
             </div>
           ) : (

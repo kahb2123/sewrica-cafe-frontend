@@ -40,6 +40,8 @@ const MaterialTab = () => {
   const [deletingId, setDeletingId] = useState(null);
   const [activeSubTab, setActiveSubTab] = useState('manage');
   const [submittingRequest, setSubmittingRequest] = useState(null);
+  const [materialReport, setMaterialReport] = useState([]);
+  const [reportLoading, setReportLoading] = useState(false);
 
   const categoryOptions = [
     { value: 'thermal_bag', label: t(categoryLabels.thermal_bag) },
@@ -75,6 +77,29 @@ const MaterialTab = () => {
     }
   }, [t]);
 
+  const fetchMaterialReport = useCallback(async () => {
+    setReportLoading(true);
+    try {
+      const response = await materialService.getUsageReport({});
+      const list = Array.isArray(response?.requests) ? response.requests : [];
+      const staffMap = new Map();
+      list.forEach((r) => {
+        const key = r.requestedBy?.name || r.requestedByName || 'Unknown';
+        const existing = staffMap.get(key) || { staffName: key, totalQuantity: 0, totalValue: 0, requests: 0 };
+        existing.totalQuantity += Number(r.quantity || 0);
+        existing.totalValue += Number(r.unitPrice || 0) * Number(r.quantity || 0);
+        existing.requests += 1;
+        staffMap.set(key, existing);
+      });
+      setMaterialReport(Array.from(staffMap.values()).sort((a, b) => b.totalQuantity - a.totalQuantity));
+    } catch (error) {
+      console.error('Error fetching material report:', error);
+      toast.error(error.message || t('Failed to load material report'));
+    } finally {
+      setReportLoading(false);
+    }
+  }, [t]);
+
   useEffect(() => {
     if (!isAuthenticated) return;
     if (!user || user.role !== 'admin') {
@@ -85,7 +110,10 @@ const MaterialTab = () => {
     if (activeSubTab === 'display') {
       fetchMaterialRequests();
     }
-  }, [isAuthenticated, user, fetchMaterials, t, activeSubTab, fetchMaterialRequests]);
+    if (activeSubTab === 'report') {
+      fetchMaterialReport();
+    }
+  }, [isAuthenticated, user, fetchMaterials, t, activeSubTab, fetchMaterialRequests, fetchMaterialReport]);
 
   const resetForm = () => {
     setEditing(null);
@@ -270,6 +298,13 @@ const MaterialTab = () => {
           type="button"
         >
           📋 {t('Material Display')}
+        </button>
+        <button
+          className={`material-sub-tab ${activeSubTab === 'report' ? 'active' : ''}`}
+          onClick={() => { setActiveSubTab('report'); fetchMaterialReport(); }}
+          type="button"
+        >
+          📊 {t('Material Report')}
         </button>
       </div>
 
@@ -479,6 +514,65 @@ const MaterialTab = () => {
                       </td>
                     </tr>
                   ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {activeSubTab === 'report' && (
+        <div className="material-report-section">
+          <div className="tab-header">
+            <div>
+              <p className="eyebrow">{t('Material Report')}</p>
+              <h1 className="page-title">{t('Material Usage by Staff')}</h1>
+              <p className="page-subtitle">
+                {t('Total material quantity requested by each delivery staff member.')}
+              </p>
+            </div>
+            <button className="btn-refresh" onClick={fetchMaterialReport} type="button">
+              ↻ {t('Refresh')}
+            </button>
+          </div>
+
+          {reportLoading ? (
+            <div className="loading-container">
+              <div className="loading-spinner"></div>
+              <p>{t('Loading material report...')}</p>
+            </div>
+          ) : materialReport.length === 0 ? (
+            <div className="empty-state">
+              <div className="empty-icon">📊</div>
+              <h3>{t('No Material Usage Yet')}</h3>
+              <p>{t('Delivery staff material requests will appear in this report.')}</p>
+            </div>
+          ) : (
+            <div className="material-report-table-wrap">
+              <table className="material-report-table">
+                <thead>
+                  <tr>
+                    <th>{t('Delivery Staff')}</th>
+                    <th>{t('Total Requests')}</th>
+                    <th>{t('Total Quantity')}</th>
+                    <th>{t('Total Value (ETB)')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {materialReport.map((r) => (
+                    <tr key={r.staffName}>
+                      <td><strong>{r.staffName}</strong></td>
+                      <td>{r.requests}</td>
+                      <td>{r.totalQuantity}</td>
+                      <td>ETB {Number(r.totalValue || 0).toFixed(2)}</td>
+                    </tr>
+                  ))}
+                  <tr className="report-total-row">
+                    <td><strong>{t('Total')}</strong></td>
+                    <td><strong>{materialReport.reduce((sum, r) => sum + r.requests, 0)}</strong></td>
+                    <td><strong>{materialReport.reduce((sum, r) => sum + r.totalQuantity, 0)}</strong></td>
+                    <td><strong>ETB {Number(materialReport.reduce((sum, r) => sum + r.totalValue, 0) || 0).toFixed(2)}</strong></td>
+                  </tr>
                 </tbody>
               </table>
             </div>

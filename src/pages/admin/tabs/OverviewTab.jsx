@@ -84,6 +84,15 @@ const OverviewTab = ({ stats, onRefresh }) => {
     : []
   ).filter(item => Number(item.revenue) > 0), [stats?.topMenuItems]);
   const formatCurrency = value => `${Number(value || 0).toLocaleString()} ETB`;
+  const overviewMetrics = [
+    { label: t('Total Orders'), value: Number(stats?.totalOrders) || 0, icon: '🧾' },
+    { label: t('Total Revenue'), value: formatCurrency(stats?.totalRevenue), icon: '💰' },
+    { label: t('Pending Orders'), value: Number(stats?.pendingOrders) || 0, icon: '⏳' },
+    { label: t('Menu Items'), value: Number(stats?.totalMenuItems) || 0, icon: '🍽️' },
+    { label: t('Total Users'), value: Number(stats?.totalUsers) || 0, icon: '👥' },
+    { label: t("Today's Orders"), value: Number(stats?.todayOrders) || 0, icon: '📅' },
+    { label: t("Today's Revenue"), value: formatCurrency(stats?.todayRevenue), icon: '📈' }
+  ];
 
   return (
     <div className="overview-tab">
@@ -93,6 +102,19 @@ const OverviewTab = ({ stats, onRefresh }) => {
           🔄 {t('Refresh')}
         </button>
       </div>
+
+      <section className="overview-metrics" aria-label={t('Business metrics')}>
+        {overviewMetrics.map(metric => (
+          <div className="overview-metric" key={metric.label}>
+            <span className="overview-metric-icon" aria-hidden="true">{metric.icon}</span>
+            <div className="overview-metric-copy">
+              <span>{metric.label}</span>
+              <strong>{metric.value}</strong>
+            </div>
+          </div>
+        ))}
+      </section>
+
       <section className="overview-charts" aria-label={t('Dashboard charts')}>
         <div className="overview-chart-card">
           <h2>{t('Last 7 Days')}</h2>

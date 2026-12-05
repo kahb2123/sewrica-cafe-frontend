@@ -38,6 +38,59 @@
   background: #2980b9;
 }
 
+.overview-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 12px;
+  margin: 4px 0 24px;
+}
+
+.overview-metric {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  padding: 13px 14px;
+  border: 1px solid #e5eaf0;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 4px 12px rgba(27, 44, 61, 0.06);
+}
+
+.overview-metric-icon {
+  display: grid;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 10px;
+  background: #eef5f2;
+  font-size: 20px;
+}
+
+.overview-metric-copy {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.overview-metric-copy span {
+  overflow: hidden;
+  color: #667085;
+  font-size: 0.7rem;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.overview-metric-copy strong {
+  overflow-wrap: anywhere;
+  color: #173b32;
+  font-size: 1.15rem;
+  line-height: 1.2;
+}
+
 .overview-charts {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
@@ -206,6 +259,28 @@
     grid-template-columns: 1fr;
     gap: 14px;
     margin-bottom: 24px;
+  }
+
+  .overview-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+    margin-bottom: 18px;
+  }
+
+  .overview-metric {
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .overview-metric-icon {
+    flex-basis: 34px;
+    width: 34px;
+    height: 34px;
+    font-size: 17px;
+  }
+
+  .overview-metric-copy strong {
+    font-size: 0.98rem;
   }
 
   .recent-orders-section h2 {

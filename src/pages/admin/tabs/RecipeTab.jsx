@@ -19,6 +19,25 @@ const INGREDIENT_UNIT_ALIASES = {
   pack: ['pack', 'packs'],
   box: ['box', 'boxes']
 };
+const INGREDIENT_UNIT_DEFINITIONS = {
+  piece: { name: 'Piece', abbreviation: 'PIECE', type: 'count', baseUnit: 'piece', conversionFactor: 1 },
+  kg: { name: 'Kilogram', abbreviation: 'KG', type: 'weight', baseUnit: 'g', conversionFactor: 1000 },
+  g: { name: 'Gram', abbreviation: 'G', type: 'weight', baseUnit: 'g', conversionFactor: 1 },
+  liter: { name: 'Liter', abbreviation: 'LITER', type: 'volume', baseUnit: 'ml', conversionFactor: 1000 },
+  ml: { name: 'Milliliter', abbreviation: 'ML', type: 'volume', baseUnit: 'ml', conversionFactor: 1 },
+  pack: { name: 'Pack', abbreviation: 'PACK', type: 'count', baseUnit: 'piece', conversionFactor: 1 },
+  box: { name: 'Box', abbreviation: 'BOX', type: 'count', baseUnit: 'piece', conversionFactor: 1 }
+};
+
+const findUnitForIngredient = (ingredientUnit, units) => {
+  const normalizedUnit = String(ingredientUnit || '').trim().toLowerCase();
+  const aliases = INGREDIENT_UNIT_ALIASES[normalizedUnit] || [normalizedUnit];
+  return units.find(unit =>
+    [unit.abbreviation, unit.name].some(value =>
+      aliases.includes(String(value || '').trim().toLowerCase())
+    )
+  );
+};
 
 const RecipeTab = ({ readOnly = false }) => {
   const { user } = useAuth();
@@ -28,6 +47,7 @@ const RecipeTab = ({ readOnly = false }) => {
   const [menuItems, setMenuItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [addingUnitRow, setAddingUnitRow] = useState(null);
   const [newRecipe, setNewRecipe] = useState({
     menuItem: '', category: 'other', prepTime: '', preparationYield: '1',
     portionSize: '1 portion', instructions: '', items: []
@@ -79,6 +99,48 @@ const RecipeTab = ({ readOnly = false }) => {
       ...prev,
       items: prev.items.map((item, i) => i === index ? { ...item, [field]: value } : item)
     }));
+  };
+
+  const addUnitForIngredient = async (index) => {
+    const item = newRecipe.items[index];
+    const ingredient = ingredients.find(i => i._id === item?.ingredient);
+    const unitKey = String(ingredient?.unit || '').trim().toLowerCase();
+    const definition = INGREDIENT_UNIT_DEFINITIONS[unitKey];
+    if (!ingredient || !definition) {
+      toast.error('Select an ingredient with a supported unit before adding a unit of measure');
+      return;
+    }
+
+    setAddingUnitRow(index);
+    try {
+      const response = await uomService.create({ ...definition, isSystem: true });
+      if (!response.data?._id) {
+        throw new Error('The unit was created but the server did not return its details');
+      }
+      setUoms(current => [...current, response.data]);
+      updateRecipeItemField(index, 'unit', response.data._id);
+      toast.success(`${response.data.name} added and selected`);
+    } catch (error) {
+      if (error.message === 'Unit of measure already exists') {
+        try {
+          const response = await uomService.getAll();
+          const availableUnits = response.data || [];
+          const existingUnit = findUnitForIngredient(ingredient.unit, availableUnits);
+          setUoms(availableUnits);
+          if (existingUnit) {
+            updateRecipeItemField(index, 'unit', existingUnit._id);
+            toast.success(`${existingUnit.name} already exists and was selected`);
+            return;
+          }
+        } catch (refreshError) {
+          toast.error(refreshError.message || 'Failed to reload units of measure');
+          return;
+        }
+      }
+      toast.error(error.message || `Failed to add a unit for ${ingredient.name}`);
+    } finally {
+      setAddingUnitRow(null);
+    }
   };
 
   const createRecipe = async (event) => {
@@ -242,63 +304,87 @@ const RecipeTab = ({ readOnly = false }) => {
             />
 
             <h3>Ingredients</h3>
-            {newRecipe.items.map((item, index) => (
-              <div key={index} className="stock-form-row">
-                <select
-                  aria-label={`Ingredient for row ${index + 1}`}
-                  value={item.ingredient}
-                  onChange={e => {
-                    const ingredientId = e.target.value;
-                    const ingredient = ingredients.find(i => i._id === ingredientId);
-                    const ingredientUnit = String(ingredient?.unit || '').trim().toLowerCase();
-                    const unitAliases = INGREDIENT_UNIT_ALIASES[ingredientUnit] || [ingredientUnit];
-                    const unit = uoms.find(u =>
-                      [u.abbreviation, u.name].some(value =>
-                        unitAliases.includes(String(value || '').trim().toLowerCase())
-                      )
-                    );
-                    setNewRecipe(prev => ({
-                      ...prev,
-                      items: prev.items.map((recipeItem, itemIndex) => itemIndex === index
-                        ? {
-                          ...recipeItem,
-                          ingredient: ingredientId,
-                          ingredientName: ingredient?.name || '',
-                          unit: unit?._id || ''
-                        }
-                        : recipeItem)
-                    }));
-                  }}
-                >
-                  <option value="">Select ingredient</option>
-                  {ingredients.map(ing => (
-                    <option key={ing._id} value={ing._id}>{ing.name} ({ing.unit})</option>
-                  ))}
-                </select>
-                <select
-                  aria-label={`Unit of measure for ingredient row ${index + 1}`}
-                  value={item.unit}
-                  onChange={e => updateRecipeItemField(index, 'unit', e.target.value)}
-                >
-                  <option value="">Select unit</option>
-                  {uoms.map(unit => (
-                    <option key={unit._id} value={unit._id}>
-                      {unit.name} ({unit.abbreviation})
+            {newRecipe.items.map((item, index) => {
+              const selectedIngredient = ingredients.find(ingredient => ingredient._id === item.ingredient);
+              const matchingUnit = findUnitForIngredient(selectedIngredient?.unit, uoms);
+              return (
+                <div key={index} className="stock-form-row">
+                  <select
+                    aria-label={`Ingredient for row ${index + 1}`}
+                    value={item.ingredient}
+                    onChange={e => {
+                      const ingredientId = e.target.value;
+                      const ingredient = ingredients.find(i => i._id === ingredientId);
+                      const unit = findUnitForIngredient(ingredient?.unit, uoms);
+                      setNewRecipe(prev => ({
+                        ...prev,
+                        items: prev.items.map((recipeItem, itemIndex) => itemIndex === index
+                          ? {
+                            ...recipeItem,
+                            ingredient: ingredientId,
+                            ingredientName: ingredient?.name || '',
+                            unit: unit?._id || ''
+                          }
+                          : recipeItem)
+                      }));
+                    }}
+                  >
+                    <option value="">Select ingredient</option>
+                    {ingredients.map(ing => (
+                      <option key={ing._id} value={ing._id}>{ing.name} ({ing.unit})</option>
+                    ))}
+                  </select>
+                  <select
+                    aria-label={`Unit of measure for ingredient row ${index + 1}`}
+                    value={item.unit}
+                    onChange={e => updateRecipeItemField(index, 'unit', e.target.value)}
+                  >
+                    <option value="">
+                      {uoms.length === 0
+                        ? 'No units available — select an ingredient to add its unit'
+                        : 'Select unit'}
                     </option>
-                  ))}
-                </select>
-                <input
-                  type="number"
-                  min="0.01"
-                  step="0.01"
-                  value={item.quantity}
-                  onChange={e => updateRecipeItemField(index, 'quantity', e.target.value)}
-                  placeholder="Qty"
-                  aria-label={`Quantity for ingredient row ${index + 1}`}
-                />
-                <button type="button" onClick={() => removeRecipeItem(index)}>Remove</button>
-              </div>
-            ))}
+                    {uoms.map(unit => (
+                      <option key={unit._id} value={unit._id}>
+                        {unit.name} ({unit.abbreviation})
+                      </option>
+                    ))}
+                  </select>
+                  {item.ingredient && !item.unit && (
+                    <div className="stock-unit-help">
+                      {matchingUnit
+                        ? <span>Select the matching unit to continue.</span>
+                        : (
+                          <>
+                            <span>
+                              No unit is registered for {selectedIngredient?.unit || 'this ingredient'}.
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => addUnitForIngredient(index)}
+                              disabled={addingUnitRow !== null}
+                            >
+                              {addingUnitRow === index
+                                ? 'Adding unit...'
+                                : `+ Add ${selectedIngredient?.unit || 'ingredient'} unit`}
+                            </button>
+                          </>
+                        )}
+                    </div>
+                  )}
+                  <input
+                    type="number"
+                    min="0.01"
+                    step="0.01"
+                    value={item.quantity}
+                    onChange={e => updateRecipeItemField(index, 'quantity', e.target.value)}
+                    placeholder="Qty"
+                    aria-label={`Quantity for ingredient row ${index + 1}`}
+                  />
+                  <button type="button" onClick={() => removeRecipeItem(index)}>Remove</button>
+                </div>
+              );
+            })}
             <button type="button" onClick={addRecipeItem}>+ Add ingredient</button>
 
             <button type="submit" disabled={submitting}>Create recipe</button>

@@ -48,6 +48,7 @@ const RecipeTab = ({ readOnly = false }) => {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [addingUnitRow, setAddingUnitRow] = useState(null);
+  const [editingRecipeId, setEditingRecipeId] = useState(null);
   const [newRecipe, setNewRecipe] = useState({
     menuItem: '', category: 'other', prepTime: '', preparationYield: '1',
     portionSize: '1 portion', instructions: '', items: []
@@ -101,6 +102,37 @@ const RecipeTab = ({ readOnly = false }) => {
     }));
   };
 
+  const editRecipe = (recipe) => {
+    setEditingRecipeId(recipe._id);
+    setNewRecipe({
+      menuItem: String(recipe.menuItem?._id || recipe.menuItem || ''),
+      category: recipe.category || 'other',
+      prepTime: recipe.prepTime || '',
+      preparationYield: String(recipe.preparationYield || 1),
+      portionSize: recipe.portionSize || '1 portion',
+      instructions: recipe.instructions || '',
+      items: (recipe.items || []).map(item => ({
+        ingredient: String(item.ingredient?._id || item.ingredient || ''),
+        ingredientName: item.ingredientName || item.ingredient?.name || '',
+        unit: String(item.unit?._id || item.unit || ''),
+        quantity: String(item.quantity ?? ''),
+        notes: item.notes || ''
+      }))
+    });
+    setActiveView('edit');
+  };
+
+  const cancelRecipeForm = () => {
+    if (editingRecipeId) {
+      setNewRecipe({
+        menuItem: '', category: 'other', prepTime: '', preparationYield: '1',
+        portionSize: '1 portion', instructions: '', items: []
+      });
+    }
+    setEditingRecipeId(null);
+    setActiveView('list');
+  };
+
   const addUnitForIngredient = async (index) => {
     const item = newRecipe.items[index];
     const ingredient = ingredients.find(i => i._id === item?.ingredient);
@@ -143,7 +175,7 @@ const RecipeTab = ({ readOnly = false }) => {
     }
   };
 
-  const createRecipe = async (event) => {
+  const saveRecipe = async (event) => {
     event.preventDefault();
     if (readOnly) return;
 
@@ -183,22 +215,33 @@ const RecipeTab = ({ readOnly = false }) => {
 
     try {
       setSubmitting(true);
-      const response = await recipeService.create({
-        menuItem: newRecipe.menuItem,
+      const recipeData = {
         category: newRecipe.category,
         prepTime: newRecipe.prepTime,
         preparationYield: Number(newRecipe.preparationYield) || 1,
         portionSize: newRecipe.portionSize,
         instructions: newRecipe.instructions,
         items: recipeItems,
-        createdByName: user?.name || ''
-      });
-      setRecipes(current => [response.data, ...current]);
+        changeReason: 'Recipe updated',
+        updatedByName: user?.name || ''
+      };
+      const response = editingRecipeId
+        ? await recipeService.update(editingRecipeId, recipeData)
+        : await recipeService.create({
+          ...recipeData,
+          menuItem: newRecipe.menuItem,
+          createdByName: user?.name || ''
+        });
+      setRecipes(current => editingRecipeId
+        ? current.map(recipe => recipe._id === editingRecipeId ? response.data : recipe)
+        : [response.data, ...current]);
       setNewRecipe({
         menuItem: '', category: 'other', prepTime: '', preparationYield: '1',
         portionSize: '1 portion', instructions: '', items: []
       });
-      toast.success('Recipe created');
+      setEditingRecipeId(null);
+      setActiveView('list');
+      toast.success(editingRecipeId ? 'Recipe updated' : 'Recipe created');
       loadData();
     } catch (error) {
       toast.error(error.message || 'Failed to create recipe');
@@ -237,14 +280,15 @@ const RecipeTab = ({ readOnly = false }) => {
         )}
       </div>
 
-      {activeView === 'new' ? (
+      {activeView === 'new' || activeView === 'edit' ? (
         <div className="stock-form-card">
-          <h2>Create recipe</h2>
-          <form onSubmit={createRecipe}>
+          <h2>{editingRecipeId ? 'Edit recipe' : 'Create recipe'}</h2>
+          <form onSubmit={saveRecipe}>
             <label htmlFor="recipe-menu-item">Menu item</label>
             <select
               id="recipe-menu-item"
               value={newRecipe.menuItem}
+              disabled={Boolean(editingRecipeId)}
               onChange={e => setNewRecipe({ ...newRecipe, menuItem: e.target.value })}
             >
               <option value="">Select menu item</option>
@@ -387,8 +431,10 @@ const RecipeTab = ({ readOnly = false }) => {
             })}
             <button type="button" onClick={addRecipeItem}>+ Add ingredient</button>
 
-            <button type="submit" disabled={submitting}>Create recipe</button>
-            <button type="button" onClick={() => setActiveView('list')} className="stock-delete">Cancel</button>
+            <button type="submit" disabled={submitting}>
+              {submitting ? 'Saving...' : editingRecipeId ? 'Save changes' : 'Create recipe'}
+            </button>
+            <button type="button" onClick={cancelRecipeForm} className="stock-delete">Cancel</button>
           </form>
         </div>
       ) : (
@@ -431,12 +477,22 @@ const RecipeTab = ({ readOnly = false }) => {
                       </td>
                       <td>
                         {!readOnly && (
-                          <button
-                            className="stock-delete"
-                            onClick={() => toggleArchive(recipe._id, recipe.isActive)}
-                          >
-                            {recipe.isActive ? 'Archive' : 'Restore'}
-                          </button>
+                          <div className="stock-recipe-actions">
+                            <button
+                              className="stock-edit"
+                              type="button"
+                              onClick={() => editRecipe(recipe)}
+                            >
+                              Edit
+                            </button>
+                            <button
+                              className="stock-delete"
+                              type="button"
+                              onClick={() => toggleArchive(recipe._id, recipe.isActive)}
+                            >
+                              {recipe.isActive ? 'Archive' : 'Restore'}
+                            </button>
+                          </div>
                         )}
                       </td>
                     </tr>

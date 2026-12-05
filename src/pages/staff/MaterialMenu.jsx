@@ -22,7 +22,6 @@ const MaterialMenu = () => {
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [requestLoading, setRequestLoading] = useState(false);
-  const [orderNumber, setOrderNumber] = useState('');
   const [notes, setNotes] = useState('');
   const [selections, setSelections] = useState({});
   const [activeSection, setActiveSection] = useState('menu');
@@ -104,17 +103,12 @@ const MaterialMenu = () => {
       toast.warning(t('Select at least one material'));
       return;
     }
-    if (!orderNumber.trim()) {
-      toast.warning(t('Order Number is required'));
-      return;
-    }
 
     setRequestLoading(true);
     try {
       await materialService.createRequest({
         materialId: items[0].materialId,
         quantity: items[0].quantity,
-        orderNumber: orderNumber.trim(),
         notes,
       });
       // If multiple materials, record each as its own request
@@ -122,12 +116,10 @@ const MaterialMenu = () => {
         await materialService.createRequest({
           materialId: items[i].materialId,
           quantity: items[i].quantity,
-          orderNumber: orderNumber.trim(),
           notes,
         });
       }
       toast.success(t('Material request recorded'));
-      setOrderNumber('');
       setNotes('');
       setSelections({});
       setActiveSection('history');
@@ -184,7 +176,7 @@ const MaterialMenu = () => {
         <div>
           <h1 className="page-title">{t('Delivery Material Menu')}</h1>
           <p className="page-subtitle">
-            {t('Request delivery materials for an order. Every request is linked to an Order Number.')}
+            {t('Request delivery materials. Every request is linked to your staff profile.')}
           </p>
         </div>
         <nav className="material-nav">
@@ -218,19 +210,6 @@ const MaterialMenu = () => {
             ) : (
               <>
                 <form onSubmit={placeRequest} className="request-form">
-                  <div className="form-row">
-                    <div className="form-group">
-                      <label>{t('Order Number *')}</label>
-                      <input
-                        type="text"
-                        value={orderNumber}
-                        onChange={(e) => setOrderNumber(e.target.value)}
-                        required
-                        placeholder={t('e.g., 12345')}
-                      />
-                      <small className="form-hint">{t('Must be an existing order number')}</small>
-                    </div>
-                  </div>
                   <div className="form-group">
                     <label>{t('Notes (optional)')}</label>
                     <input
@@ -241,57 +220,88 @@ const MaterialMenu = () => {
                     />
                   </div>
                   <h3>{t('Select Materials')}</h3>
-                  <div className="material-selection-grid">
-                    {materials.map((material) => {
-                      const stock = Number(material.quantityInStock || 0);
-                      const status = stockStatus(stock);
-                      const qty = selections[material._id] || 0;
-                      const isOutOfStock = stock <= 0;
-                      const atStockLimit = qty >= stock;
-                      return (
-                        <div key={material._id} className={`material-card ${isOutOfStock ? 'out-of-stock-card' : ''}`}>
-                          <div className="material-info">
-                            <strong>{material.name}</strong>
-                            <span className="material-category">
-                              {material.category === 'other' && material.customCategory ? material.customCategory : categoryLabels[material.category] || material.category}
-                            </span>
-                            <span className={`stock-badge ${status.class}`}>{status.label} ({stock})</span>
-                            <span className="material-price">
-                              {material.price && material.price > 0 ? `ETB ${Number(material.price).toFixed(2)} / unit` : t('Price not set')}
-                            </span>
-                          </div>
-                          <div className="material-qty">
-                            <button
-                              type="button"
-                              onClick={() => changeQuantity(material._id, -1)}
-                              disabled={qty <= 0 || requestLoading || isOutOfStock}
-                              aria-label={t('Remove one')}
-                            >
-                              −
-                            </button>
-                            <span className="qty-value">{qty}</span>
-                            <button
-                              type="button"
-                              onClick={() => changeQuantity(material._id, 1)}
-                              disabled={requestLoading || isOutOfStock || atStockLimit}
-                              aria-label={t('Add one')}
-                            >
-                              +
-                            </button>
-                          </div>
-                          {isOutOfStock && (
-                            <small className="out-of-stock-hint">{t('No stock available')}</small>
-                          )}
-                        </div>
-                      );
-                    })}
+                  <div className="material-table-wrap">
+                    <table className="material-table">
+                      <thead>
+                        <tr>
+                          <th>{t('Material')}</th>
+                          <th>{t('Category')}</th>
+                          <th>{t('Price (ETB)')}</th>
+                          <th>{t('Stock')}</th>
+                          <th>{t('Qty to Request')}</th>
+                          <th>{t('Action')}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {materials.map((material) => {
+                          const stock = Number(material.quantityInStock || 0);
+                          const status = stockStatus(stock);
+                          const qty = selections[material._id] || 0;
+                          const isOutOfStock = stock <= 0;
+                          const atStockLimit = qty >= stock;
+                          return (
+                            <tr key={material._id} className={isOutOfStock ? 'out-of-stock-row' : ''}>
+                              <td>
+                                <strong>{material.name}</strong>
+                                <br />
+                                <span className="material-category">
+                                  {material.category === 'other' && material.customCategory ? material.customCategory : categoryLabels[material.category] || material.category}
+                                </span>
+                              </td>
+                              <td>
+                                {material.category === 'other' && material.customCategory ? material.customCategory : categoryLabels[material.category] || material.category}
+                              </td>
+                              <td>
+                                {material.price && material.price > 0 ? `ETB ${Number(material.price).toFixed(2)}` : t('Not set')}
+                              </td>
+                              <td>
+                                <span className={`stock-badge ${status.class}`}>{status.label}</span>
+                                <br />
+                                <span>{stock}</span>
+                              </td>
+                              <td>
+                                <div className="qty-controls">
+                                  <button
+                                    type="button"
+                                    onClick={() => changeQuantity(material._id, -1)}
+                                    disabled={qty <= 0 || requestLoading || isOutOfStock}
+                                    aria-label={t('Remove one')}
+                                  >
+                                    −
+                                  </button>
+                                  <span className="qty-value">{qty}</span>
+                                  <button
+                                    type="button"
+                                    onClick={() => changeQuantity(material._id, 1)}
+                                    disabled={requestLoading || isOutOfStock || atStockLimit}
+                                    aria-label={t('Add one')}
+                                  >
+                                    +
+                                  </button>
+                                </div>
+                                {isOutOfStock && (
+                                  <small className="out-of-stock-hint">{t('No stock available')}</small>
+                                )}
+                              </td>
+                              <td>
+                                {isOutOfStock ? (
+                                  <span className="status-badge status-out">{t('Out of Stock')}</span>
+                                ) : (
+                                  <span className="status-badge status-available">{t('Available')}</span>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
                   </div>
                   <div className="request-summary">
                     <span>{t('Selected')}: {totalItems} {t('items')}</span>
                     <button
                       type="submit"
                       className="btn-submit"
-                      disabled={!totalItems || !orderNumber.trim() || requestLoading}
+                      disabled={!totalItems || requestLoading}
                     >
                       {requestLoading ? t('Recording…') : t('Request Materials')}
                     </button>

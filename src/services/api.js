@@ -1078,6 +1078,15 @@ export const materialService = {
     }
   },
 
+  returnRequest: async (id) => {
+    try {
+      const response = await api.patch(`/materials/requests/${id}/return`);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to return material request' };
+    }
+  },
+
   getUsageReport: async (params = {}) => {
     try {
       const query = new URLSearchParams();

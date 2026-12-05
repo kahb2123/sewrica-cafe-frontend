@@ -21,6 +21,7 @@ const MaterialTab = () => {
   const { user, isAuthenticated } = useAuth();
   const { t } = useLanguage();
   const [materials, setMaterials] = useState([]);
+  const [materialRequests, setMaterialRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -37,6 +38,8 @@ const MaterialTab = () => {
   const [activeSearch, setActiveSearch] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
+  const [activeSubTab, setActiveSubTab] = useState('manage');
+  const [submittingRequest, setSubmittingRequest] = useState(null);
 
   const categoryOptions = [
     { value: 'thermal_bag', label: t(categoryLabels.thermal_bag) },
@@ -61,6 +64,17 @@ const MaterialTab = () => {
     }
   }, [t, activeSearch]);
 
+  const fetchMaterialRequests = useCallback(async () => {
+    try {
+      const response = await materialService.getAllRequests({ status: 'pending' });
+      const list = Array.isArray(response?.requests) ? response.requests : [];
+      setMaterialRequests(list);
+    } catch (error) {
+      console.error('Error fetching material requests:', error);
+      toast.error(error.message || t('Failed to load material requests'));
+    }
+  }, [t]);
+
   useEffect(() => {
     if (!isAuthenticated) return;
     if (!user || user.role !== 'admin') {
@@ -68,7 +82,10 @@ const MaterialTab = () => {
       return;
     }
     fetchMaterials();
-  }, [isAuthenticated, user, fetchMaterials, t]);
+    if (activeSubTab === 'display') {
+      fetchMaterialRequests();
+    }
+  }, [isAuthenticated, user, fetchMaterials, t, activeSubTab, fetchMaterialRequests]);
 
   const resetForm = () => {
     setEditing(null);
@@ -155,6 +172,32 @@ const MaterialTab = () => {
     }
   };
 
+  const fulfillRequest = async (requestId) => {
+    setSubmittingRequest(requestId);
+    try {
+      await materialService.fulfillRequest(requestId);
+      toast.success(t('Material fulfilled - stock decreased'));
+      setMaterialRequests((current) => current.map((r) => r._id === requestId ? { ...r, status: 'fulfilled' } : r));
+    } catch (error) {
+      toast.error(error.response?.data?.message || t('Failed to fulfil material request'));
+    } finally {
+      setSubmittingRequest(null);
+    }
+  };
+
+  const returnRequest = async (requestId) => {
+    setSubmittingRequest(requestId);
+    try {
+      await materialService.returnRequest(requestId);
+      toast.success(t('Material returned - stock increased'));
+      setMaterialRequests((current) => current.map((r) => r._id === requestId ? { ...r, status: 'returned' } : r));
+    } catch (error) {
+      toast.error(error.response?.data?.message || t('Failed to return material request'));
+    } finally {
+      setSubmittingRequest(null);
+    }
+  };
+
   const handleEdit = (material) => {
     setEditing(material);
     setFormData({
@@ -211,6 +254,23 @@ const MaterialTab = () => {
             <span aria-hidden="true">+</span> {t('Add Material')}
           </button>
         </PermissionGate>
+      </div>
+
+      <div className="material-sub-nav">
+        <button
+          className={`material-sub-tab ${activeSubTab === 'manage' ? 'active' : ''}`}
+          onClick={() => setActiveSubTab('manage')}
+          type="button"
+        >
+          📦 {t('Manage Materials')}
+        </button>
+        <button
+          className={`material-sub-tab ${activeSubTab === 'display' ? 'active' : ''}`}
+          onClick={() => { setActiveSubTab('display'); fetchMaterialRequests(); }}
+          type="button"
+        >
+          📋 {t('Material Display')}
+        </button>
       </div>
 
       <div className="material-toolbar">
@@ -345,7 +405,88 @@ const MaterialTab = () => {
         </div>
       )}
 
-      {!materials.length ? (
+      {activeSubTab === 'display' && (
+        <div className="material-display-section">
+          <div className="tab-header">
+            <div>
+              <p className="eyebrow">{t('Material Display')}</p>
+              <h1 className="page-title">{t('Material Requests')}</h1>
+              <p className="page-subtitle">
+                {t('View and manage delivery staff material requests. Fulfil to decrease stock, return to increase stock.')}
+              </p>
+            </div>
+            <button className="btn-refresh" onClick={fetchMaterialRequests} type="button">
+              ↻ {t('Refresh')}
+            </button>
+          </div>
+
+          {materialRequests.length === 0 ? (
+            <div className="empty-state">
+              <div className="empty-icon">📭</div>
+              <h3>{t('No Pending Material Requests')}</h3>
+              <p>{t('Delivery staff material requests will appear here.')}</p>
+            </div>
+          ) : (
+            <div className="material-requests-table-wrap">
+              <table className="material-requests-table">
+                <thead>
+                  <tr>
+                    <th>{t('Delivery Staff')}</th>
+                    <th>{t('Material')}</th>
+                    <th>{t('Category')}</th>
+                    <th>{t('Qty')}</th>
+                    <th>{t('Status')}</th>
+                    <th>{t('Requested At')}</th>
+                    <th>{t('Action')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {materialRequests.map((r) => (
+                    <tr key={r._id}>
+                      <td>
+                        <strong>{r.requestedByName || 'Unknown'}</strong>
+                      </td>
+                      <td>{r.materialName}</td>
+                      <td>
+                        {r.materialCategory === 'other' && r.customCategory ? r.customCategory : categoryLabels[r.materialCategory] || r.materialCategory || '—'}
+                      </td>
+                      <td>{r.quantity}</td>
+                      <td>
+                        <span className={`status-badge status-${r.status}`}>
+                          {r.status === 'pending' ? t('Pending') : r.status === 'fulfilled' ? t('Fulfilled') : r.status === 'returned' ? t('Returned') : t('Cancelled')}
+                        </span>
+                      </td>
+                      <td>{new Date(r.createdAt).toLocaleString()}</td>
+                      <td>
+                        {r.status === 'pending' && (
+                          <button
+                            className="btn-fulfill"
+                            onClick={() => fulfillRequest(r._id)}
+                            disabled={submittingRequest === r._id}
+                          >
+                            {submittingRequest === r._id ? t('Fulfilling…') : t('Fulfill')}
+                          </button>
+                        )}
+                        {r.status === 'fulfilled' && (
+                          <button
+                            className="btn-return"
+                            onClick={() => returnRequest(r._id)}
+                            disabled={submittingRequest === r._id}
+                          >
+                            {submittingRequest === r._id ? t('Returning…') : t('Complete')}
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {!materials.length && activeSubTab === 'manage' ? (
         <div className="empty-state">
           <div className="empty-icon">📦</div>
           <h3>{t('No Materials Yet')}</h3>
@@ -356,7 +497,7 @@ const MaterialTab = () => {
             </button>
           </PermissionGate>
         </div>
-      ) : !filteredMaterials.length ? (
+      ) : activeSubTab === 'manage' && !filteredMaterials.length ? (
         <div className="empty-state search-empty-state">
           <div className="empty-icon">⌕</div>
           <h3>{t('No matching materials')}</h3>
@@ -365,57 +506,78 @@ const MaterialTab = () => {
             {t('Clear Search')}
           </button>
         </div>
-      ) : (
-        <div className="materials-grid">
-          {materialPagination.pageItems.map((material) => (
-            <div key={material._id} className="material-card">
-              <div className="material-header">
-                <div className="material-info">
-                  <h3>{material.name}</h3>
-                  {material.description && <p className="material-description">{material.description}</p>}
+      ) : activeSubTab === 'manage' ? (
+        <div className="material-table-wrap">
+          <table className="material-table">
+            <thead>
+              <tr>
+                <th>{t('Material Name')}</th>
+                <th>{t('Description')}</th>
+                <th>{t('Category')}</th>
+                <th>{t('Price (ETB)')}</th>
+                <th>{t('Stock')}</th>
+                <th>{t('Status')}</th>
+                <th>{t('Actions')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {materialPagination.pageItems.map((material) => (
+              <tr key={material._id}>
+                <td>
+                  <strong>{material.name}</strong>
+                </td>
+                <td>
+                  {material.description ? (
+                    <span className="material-description-small">{material.description}</span>
+                  ) : (
+                    <span className="text-muted">—</span>
+                  )}
+                </td>
+                <td>
+                  {material.category === 'other' && material.customCategory ? material.customCategory : categoryLabels[material.category] || material.category}
+                </td>
+                <td>
+                  {material.price && material.price > 0 ? `ETB ${Number(material.price).toFixed(2)}` : t('Not set')}
+                </td>
+                <td>{material.quantityInStock}</td>
+                <td>
                   <span className={`material-badge ${material.isActive ? 'active' : 'disabled'}`}>
                     {material.isActive ? t('Active') : t('Disabled')}
                   </span>
-                  <span className="material-category">
-                    {material.category === 'other' && material.customCategory ? material.customCategory : categoryLabels[material.category] || material.category}
-                  </span>
-                </div>
-                <div className="material-meta">
-                  <span className="material-price">
-                    {material.price && material.price > 0 ? `ETB ${Number(material.price).toFixed(2)}` : t('Price not set')}
-                  </span>
-                  <span className="material-stock">
-                    {t('Stock')}: {material.quantityInStock}
-                  </span>
-                </div>
-              </div>
-              <div className="material-actions">
-                <PermissionGate permission={PERMISSIONS.MATERIALS_MANAGE} fallback={null}>
-                  <button
-                    className={`btn-toggle ${material.isActive ? 'disable' : 'enable'}`}
-                    onClick={() => handleToggle(material)}
-                    disabled={isSubmitting || deletingId === material._id}
-                  >
-                    {material.isActive ? t('Disable') : t('Enable')}
-                  </button>
-                  <button className="btn-edit" onClick={() => handleEdit(material)}>
-                    {t('Edit')}
-                  </button>
-                  <button className="btn-delete" onClick={() => handleDelete(material._id)} disabled={deletingId === material._id}>
-                    {t('Delete')}
-                  </button>
-                </PermissionGate>
-              </div>
-            </div>
-          ))}
+                </td>
+                  <td>
+                    <PermissionGate permission={PERMISSIONS.MATERIALS_MANAGE} fallback={null}>
+                      <div className="material-table-actions">
+                        <button
+                          className={`btn-toggle ${material.isActive ? 'disable' : 'enable'}`}
+                          onClick={() => handleToggle(material)}
+                          disabled={isSubmitting || deletingId === material._id}
+                        >
+                          {material.isActive ? t('Disable') : t('Enable')}
+                        </button>
+                        <button className="btn-edit" onClick={() => handleEdit(material)}>
+                          {t('Edit')}
+                        </button>
+                        <button className="btn-delete" onClick={() => handleDelete(material._id)} disabled={deletingId === material._id}>
+                          {t('Delete')}
+                        </button>
+                      </div>
+                    </PermissionGate>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
+      ) : null}
+      {activeSubTab === 'manage' && (
+        <Pagination
+          currentPage={materialPagination.currentPage}
+          pageSize={materialPagination.pageSize}
+          totalItems={materialPagination.totalItems}
+          onPageChange={materialPagination.setPage}
+        />
       )}
-      <Pagination
-        currentPage={materialPagination.currentPage}
-        pageSize={materialPagination.pageSize}
-        totalItems={materialPagination.totalItems}
-        onPageChange={materialPagination.setPage}
-      />
     </div>
   );
 };

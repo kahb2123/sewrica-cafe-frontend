@@ -2,6 +2,7 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import {
   Bar,
+  BarChart,
   CartesianGrid,
   Cell,
   ComposedChart,
@@ -61,15 +62,6 @@ const OverviewTab = ({ stats, onRefresh }) => {
     return date.toLocaleDateString(locale, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
   };
 
-  const safeStats = stats || {
-    totalOrders: 0,
-    totalRevenue: 0,
-    pendingOrders: 0,
-    totalMenuItems: 0,
-    totalUsers: 0,
-    todayOrders: 0,
-    todayRevenue: 0
-  };
   const trendData = useMemo(() => (Array.isArray(stats?.dailyTrends) ? stats.dailyTrends : [])
     .map(day => {
       const date = new Date(`${day.date}T12:00:00+03:00`);
@@ -87,6 +79,10 @@ const OverviewTab = ({ stats, onRefresh }) => {
     ? stats.orderStatusBreakdown
     : []
   ).filter(status => Number(status.count) > 0), [stats?.orderStatusBreakdown]);
+  const topMenuItems = useMemo(() => (Array.isArray(stats?.topMenuItems)
+    ? stats.topMenuItems
+    : []
+  ).filter(item => Number(item.revenue) > 0), [stats?.topMenuItems]);
   const formatCurrency = value => `${Number(value || 0).toLocaleString()} ETB`;
 
   return (
@@ -97,59 +93,6 @@ const OverviewTab = ({ stats, onRefresh }) => {
           🔄 {t('Refresh')}
         </button>
       </div>
-      
-      <div className="stats-grid">
-        <div className="stat-card">
-          <div className="stat-icon">📊</div>
-          <div className="stat-details">
-            <h3>{t('Total Orders')}</h3>
-            <p className="stat-number">{safeStats.totalOrders}</p>
-          </div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-icon">💰</div>
-          <div className="stat-details">
-            <h3>{t('Total Revenue')}</h3>
-            <p className="stat-number">{safeStats.totalRevenue?.toLocaleString() || 0} ETB</p>
-          </div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-icon">⏳</div>
-          <div className="stat-details">
-            <h3>{t('Pending Orders')}</h3>
-            <p className="stat-number">{safeStats.pendingOrders}</p>
-          </div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-icon">🍔</div>
-          <div className="stat-details">
-            <h3>{t('Menu Items')}</h3>
-            <p className="stat-number">{safeStats.totalMenuItems}</p>
-          </div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-icon">👥</div>
-          <div className="stat-details">
-            <h3>{t('Total Users')}</h3>
-            <p className="stat-number">{safeStats.totalUsers}</p>
-          </div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-icon">📅</div>
-          <div className="stat-details">
-            <h3>{t("Today's Orders")}</h3>
-            <p className="stat-number">{safeStats.todayOrders}</p>
-          </div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-icon">📈</div>
-          <div className="stat-details">
-            <h3>{t("Today's Revenue")}</h3>
-            <p className="stat-number">{formatCurrency(safeStats.todayRevenue)}</p>
-          </div>
-        </div>
-      </div>
-
       <section className="overview-charts" aria-label={t('Dashboard charts')}>
         <div className="overview-chart-card">
           <h2>{t('Last 7 Days')}</h2>
@@ -206,7 +149,8 @@ const OverviewTab = ({ stats, onRefresh }) => {
                   nameKey="status"
                   cx="50%"
                   cy="46%"
-                  outerRadius="72%"
+                  innerRadius="52%"
+                  outerRadius="76%"
                   paddingAngle={2}
                 >
                   {statusData.map(entry => (
@@ -219,6 +163,46 @@ const OverviewTab = ({ stats, onRefresh }) => {
             </ResponsiveContainer>
           ) : (
             <p className="overview-chart-empty">{t('No order status data available')}</p>
+          )}
+        </div>
+
+        <div className="overview-chart-card">
+          <h2>{t('Top Menu Items by Revenue')}</h2>
+          {topMenuItems.length > 0 ? (
+            <ResponsiveContainer width="100%" height={300}>
+              <BarChart
+                data={topMenuItems}
+                layout="vertical"
+                margin={{ top: 8, right: 16, left: 8, bottom: 8 }}
+              >
+                <CartesianGrid stroke="#e8edf2" strokeDasharray="3 3" horizontal={false} />
+                <XAxis
+                  type="number"
+                  tickFormatter={value => Number(value).toLocaleString()}
+                />
+                <YAxis
+                  type="category"
+                  dataKey="name"
+                  width={112}
+                  tick={{ fontSize: 11 }}
+                />
+                <Tooltip
+                  formatter={(value, name) => [
+                    name === t('Revenue') ? formatCurrency(value) : value,
+                    name
+                  ]}
+                />
+                <Legend />
+                <Bar
+                  dataKey="revenue"
+                  name={t('Revenue')}
+                  fill="#f59e0b"
+                  radius={[0, 5, 5, 0]}
+                />
+              </BarChart>
+            </ResponsiveContainer>
+          ) : (
+            <p className="overview-chart-empty">{t('No delivered item sales available')}</p>
           )}
         </div>
       </section>

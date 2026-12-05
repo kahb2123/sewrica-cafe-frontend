@@ -3,6 +3,7 @@ import React, { useMemo, useState, useEffect } from 'react';
 import {
   Bar,
   CartesianGrid,
+  Cell,
   ComposedChart,
   Legend,
   Line,

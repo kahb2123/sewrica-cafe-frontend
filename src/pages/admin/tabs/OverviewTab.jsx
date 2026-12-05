@@ -1,8 +1,32 @@
 // src/pages/admin/tabs/OverviewTab.jsx
-import React, { useState, useEffect } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
+import {
+  Bar,
+  CartesianGrid,
+  ComposedChart,
+  Legend,
+  Line,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis
+} from 'recharts';
 import { adminService } from '../../../services/api';
 import { useLanguage } from '../../../context/useLanguage';
 import './OverviewTab.css';
+
+const STATUS_COLORS = {
+  pending: '#f59e0b',
+  confirmed: '#3b82f6',
+  preparing: '#8b5cf6',
+  cooking: '#a855f7',
+  ready: '#22c55e',
+  'out-for-delivery': '#06b6d4',
+  delivered: '#15803d',
+  cancelled: '#ef4444'
+};
 
 const OverviewTab = ({ stats, onRefresh }) => {
   const { language, t } = useLanguage();
@@ -45,6 +69,24 @@ const OverviewTab = ({ stats, onRefresh }) => {
     todayOrders: 0,
     todayRevenue: 0
   };
+  const trendData = useMemo(() => (Array.isArray(stats?.dailyTrends) ? stats.dailyTrends : [])
+    .map(day => {
+      const date = new Date(`${day.date}T12:00:00+03:00`);
+      return {
+        ...day,
+        label: date.toLocaleDateString(
+          language === 'am' ? 'am-ET' : language === 'om' ? 'om-ET' : 'en-US',
+          { timeZone: 'Africa/Addis_Ababa', month: 'short', day: 'numeric' }
+        ),
+        orders: Number(day.orders) || 0,
+        deliveredRevenue: Number(day.deliveredRevenue) || 0
+      };
+    }), [stats?.dailyTrends, language]);
+  const statusData = useMemo(() => (Array.isArray(stats?.orderStatusBreakdown)
+    ? stats.orderStatusBreakdown
+    : []
+  ).filter(status => Number(status.count) > 0), [stats?.orderStatusBreakdown]);
+  const formatCurrency = value => `${Number(value || 0).toLocaleString()} ETB`;
 
   return (
     <div className="overview-tab">
@@ -98,7 +140,87 @@ const OverviewTab = ({ stats, onRefresh }) => {
             <p className="stat-number">{safeStats.todayOrders}</p>
           </div>
         </div>
+        <div className="stat-card">
+          <div className="stat-icon">📈</div>
+          <div className="stat-details">
+            <h3>{t("Today's Revenue")}</h3>
+            <p className="stat-number">{formatCurrency(safeStats.todayRevenue)}</p>
+          </div>
+        </div>
       </div>
+
+      <section className="overview-charts" aria-label={t('Dashboard charts')}>
+        <div className="overview-chart-card">
+          <h2>{t('Last 7 Days')}</h2>
+          {trendData.length > 0 ? (
+            <ResponsiveContainer width="100%" height={300}>
+              <ComposedChart data={trendData} margin={{ top: 12, right: 16, left: 8, bottom: 4 }}>
+                <CartesianGrid stroke="#e8edf2" strokeDasharray="3 3" />
+                <XAxis dataKey="label" tick={{ fontSize: 12 }} />
+                <YAxis yAxisId="orders" allowDecimals={false} />
+                <YAxis
+                  yAxisId="revenue"
+                  orientation="right"
+                  tickFormatter={value => Number(value).toLocaleString()}
+                  width={72}
+                />
+                <Tooltip
+                  formatter={(value, name) => [
+                    name === t('Delivered revenue') ? formatCurrency(value) : value,
+                    name
+                  ]}
+                />
+                <Legend />
+                <Bar
+                  yAxisId="orders"
+                  dataKey="orders"
+                  name={t('Orders')}
+                  fill="#3b82f6"
+                  radius={[4, 4, 0, 0]}
+                />
+                <Line
+                  yAxisId="revenue"
+                  type="monotone"
+                  dataKey="deliveredRevenue"
+                  name={t('Delivered revenue')}
+                  stroke="#16845b"
+                  strokeWidth={3}
+                  dot={{ r: 4 }}
+                />
+              </ComposedChart>
+            </ResponsiveContainer>
+          ) : (
+            <p className="overview-chart-empty">{t('No trend data available')}</p>
+          )}
+        </div>
+
+        <div className="overview-chart-card">
+          <h2>{t('Orders by Status')}</h2>
+          {statusData.length > 0 ? (
+            <ResponsiveContainer width="100%" height={300}>
+              <PieChart>
+                <Pie
+                  data={statusData}
+                  dataKey="count"
+                  nameKey="status"
+                  cx="50%"
+                  cy="46%"
+                  outerRadius="72%"
+                  paddingAngle={2}
+                >
+                  {statusData.map(entry => (
+                    <Cell key={entry.status} fill={STATUS_COLORS[entry.status] || '#64748b'} />
+                  ))}
+                </Pie>
+                <Tooltip formatter={(value, status) => [value, t(status)]} />
+                <Legend formatter={status => t(status)} />
+              </PieChart>
+            </ResponsiveContainer>
+          ) : (
+            <p className="overview-chart-empty">{t('No order status data available')}</p>
+          )}
+        </div>
+      </section>
 
       <div className="recent-orders-section">
         <h2>{t('Recent Orders')}</h2>

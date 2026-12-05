@@ -10,6 +10,15 @@ import {
 import './StockTab.css';
 
 const currency = new Intl.NumberFormat('en-ET', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const INGREDIENT_UNIT_ALIASES = {
+  piece: ['piece', 'pieces', 'pc', 'pcs', 'each', 'ea'],
+  kg: ['kg', 'kgs', 'kilogram', 'kilograms'],
+  g: ['g', 'gram', 'grams'],
+  liter: ['liter', 'liters', 'litre', 'litres', 'l'],
+  ml: ['ml', 'milliliter', 'milliliters', 'millilitre', 'millilitres'],
+  pack: ['pack', 'packs'],
+  box: ['box', 'boxes']
+};
 
 const RecipeTab = ({ readOnly = false }) => {
   const { user } = useAuth();
@@ -51,15 +60,6 @@ const RecipeTab = ({ readOnly = false }) => {
     () => Object.fromEntries(menuItems.map(m => [m._id, m])),
     [menuItems]
   );
-  const uomByAbbreviation = useMemo(
-    () => Object.fromEntries(uoms.map(u => [u.abbreviation.toLowerCase(), u._id])),
-    [uoms]
-  );
-  const uomByName = useMemo(
-    () => Object.fromEntries(uoms.map(u => [u.name.toLowerCase(), u._id])),
-    [uoms]
-  );
-
   const addRecipeItem = () => {
     setNewRecipe(prev => ({
       ...prev,
@@ -248,10 +248,26 @@ const RecipeTab = ({ readOnly = false }) => {
                   aria-label={`Ingredient for row ${index + 1}`}
                   value={item.ingredient}
                   onChange={e => {
-                    const ing = ingredients.find(i => i._id === e.target.value);
-                    updateRecipeItemField(index, 'ingredient', e.target.value);
-                    updateRecipeItemField(index, 'ingredientName', ing ? ing.name : '');
-                    updateRecipeItemField(index, 'unit', ing ? uomByAbbreviation[ing.unit?.toLowerCase()] || uomByName[ing.unit?.toLowerCase()] || '' : '');
+                    const ingredientId = e.target.value;
+                    const ingredient = ingredients.find(i => i._id === ingredientId);
+                    const ingredientUnit = String(ingredient?.unit || '').trim().toLowerCase();
+                    const unitAliases = INGREDIENT_UNIT_ALIASES[ingredientUnit] || [ingredientUnit];
+                    const unit = uoms.find(u =>
+                      [u.abbreviation, u.name].some(value =>
+                        unitAliases.includes(String(value || '').trim().toLowerCase())
+                      )
+                    );
+                    setNewRecipe(prev => ({
+                      ...prev,
+                      items: prev.items.map((recipeItem, itemIndex) => itemIndex === index
+                        ? {
+                          ...recipeItem,
+                          ingredient: ingredientId,
+                          ingredientName: ingredient?.name || '',
+                          unit: unit?._id || ''
+                        }
+                        : recipeItem)
+                    }));
                   }}
                 >
                   <option value="">Select ingredient</option>

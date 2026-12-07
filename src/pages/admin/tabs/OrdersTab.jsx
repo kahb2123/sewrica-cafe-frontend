@@ -701,7 +701,7 @@ const OrdersTab = () => {
           setRejectionReason('');
         }}
         order={selectedOrder}
-        onReject={handleRejectOrder}
+        onConfirm={handleRejectOrder}
         rejectionReason={rejectionReason}
         setRejectionReason={setRejectionReason}
       />

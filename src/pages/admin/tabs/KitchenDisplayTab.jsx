@@ -675,7 +675,7 @@ const KitchenDisplayTab = ({ readOnly = false, tvMode = false }) => {
           setCancellationReason('');
         }}
         order={orderToCancel}
-        onReject={cancelOrder}
+        onConfirm={cancelOrder}
         rejectionReason={cancellationReason}
         setRejectionReason={setCancellationReason}
       />

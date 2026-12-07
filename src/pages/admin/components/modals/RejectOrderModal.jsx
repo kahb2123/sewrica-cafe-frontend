@@ -2,7 +2,7 @@
 import React from 'react';
 import './Modals.css';
 
-const RejectOrderModal = ({ isOpen, onClose, order, onReject, rejectionReason, setRejectionReason }) => {
+const RejectOrderModal = ({ isOpen, onClose, order, onConfirm, rejectionReason, setRejectionReason }) => {
   if (!isOpen) return null;
 
   return (
@@ -23,12 +23,17 @@ const RejectOrderModal = ({ isOpen, onClose, order, onReject, rejectionReason, s
           />
         </div>
         
-        <div className="modal-actions">
-          <button onClick={onClose} className="btn-cancel">
-            Cancel
+        <div className="order-cancel-actions">
+          <button type="button" onClick={onClose} className="order-cancel-back">
+            Back
           </button>
-          <button onClick={onReject} className="btn-confirm-reject" disabled={!rejectionReason.trim()}>
-            Yes, Cancel Order
+          <button
+            type="button"
+            onClick={onConfirm}
+            className="order-cancel-submit"
+            disabled={!rejectionReason.trim()}
+          >
+            Cancel Order
           </button>
         </div>
       </div>

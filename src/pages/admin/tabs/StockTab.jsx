@@ -379,19 +379,35 @@ const StockTab = ({ readOnly = false }) => {
 
   const saveIngredient = async (item) => {
     if (readOnly) return;
-    const unitPrice = Number(item.unitPrice);
-    const reorderLevel = Number(item.reorderLevel);
-    if (!isValidAmount(unitPrice) || !isValidAmount(reorderLevel)) {
-      toast.error('Price and reorder level must be 0 or more');
+    const name = String(item.name || '').trim();
+    const quantity = Number(item.quantity ?? 0);
+    const unitPrice = Number(item.unitPrice ?? 0);
+    const reorderLevel = Number(item.reorderLevel ?? 0);
+    if (!name) {
+      toast.error('Ingredient name is required');
+      return;
+    }
+    if (!UNITS.includes(item.unit)) {
+      toast.error('Select a valid unit');
+      return;
+    }
+    if (![quantity, unitPrice, reorderLevel].every(isValidAmount)) {
+      toast.error('Quantity, price, and reorder level must be 0 or more');
       return;
     }
     try {
       setSavingId(item._id);
-      const response = await ingredientService.update(item._id, { unitPrice, reorderLevel });
+      const response = await ingredientService.update(item._id, {
+        name,
+        unit: item.unit,
+        quantity,
+        unitPrice,
+        reorderLevel
+      });
       setIngredients((current) => current.map((entry) => (entry._id === item._id ? response.data : entry)));
       setEditingStockId(null);
       setEditingStockOriginal(null);
-      toast.success(`${item.name} updated`);
+      toast.success(`${name} updated`);
     } catch (error) {
       toast.error(error.message || 'Failed to update ingredient');
     } finally {
@@ -402,6 +418,9 @@ const StockTab = ({ readOnly = false }) => {
   const beginStockEdit = (item) => {
     setEditingStockId(item._id);
     setEditingStockOriginal({
+      name: item.name,
+      unit: item.unit,
+      quantity: item.quantity ?? 0,
       unitPrice: item.unitPrice ?? 0,
       reorderLevel: item.reorderLevel ?? 0
     });
@@ -1017,7 +1036,7 @@ const StockTab = ({ readOnly = false }) => {
         <h2>Available stock</h2>
         <p>{readOnly
           ? 'What is currently in the store room.'
-          : 'What is currently in the store room. Unit price and reorder level can be edited here.'}</p>
+          : 'Edit the ingredient name, unit, available quantity, unit price, and reorder level here.'}</p>
       </div>
       <div className="stock-table-wrap">
         <table className="stock-table">
@@ -1027,6 +1046,7 @@ const StockTab = ({ readOnly = false }) => {
               <th>Supply name</th>
               <th>Available</th>
               <th>Recorded at (Addis Ababa)</th>
+              <th>Reorder level</th>
               <th>Unit price (ETB)</th>
               <th>Total price (ETB)</th>
               {!readOnly && <th>Actions</th>}
@@ -1038,27 +1058,55 @@ const StockTab = ({ readOnly = false }) => {
               return (
                 <tr key={item._id} className={low ? 'low-stock' : ''}>
                   <td>
-                    <strong>{item.name}</strong>
+                    {!readOnly && editingStockId === item._id ? (
+                      <input
+                        className="stock-inline-input stock-inline-name"
+                        aria-label="Ingredient name"
+                        type="text"
+                        value={item.name}
+                        onChange={(e) => patchIngredientLocal(item._id, 'name', e.target.value)}
+                      />
+                    ) : <strong>{item.name}</strong>}
                     <small className="stock-unit">{item.unit}</small>
                   </td>
                   <td>{item.supplier || '--'}</td>
-                  <td><span className="stock-quantity">{item.quantity} {item.unit}</span></td>
-                  <td>
-                    {!readOnly && editingStockId === item._id && (
+                  <td>{!readOnly && editingStockId === item._id ? (
+                    <div className="stock-edit-quantity">
                       <input
                         className="stock-inline-input"
-                        aria-label={`${item.name} reorder level`}
+                        aria-label={`${item.name} available quantity`}
                         type="number"
                         min="0"
                         step="0.01"
-                        value={item.reorderLevel}
-                        onChange={(e) => patchIngredientLocal(item._id, 'reorderLevel', e.target.value)}
+                        value={item.quantity}
+                        onChange={(e) => patchIngredientLocal(item._id, 'quantity', e.target.value)}
                       />
-                    )}
+                      <select
+                        className="stock-inline-select"
+                        aria-label={`${item.name} unit`}
+                        value={item.unit}
+                        onChange={(e) => patchIngredientLocal(item._id, 'unit', e.target.value)}
+                      >
+                        {UNITS.map((unit) => <option key={unit} value={unit}>{unit}</option>)}
+                      </select>
+                    </div>
+                  ) : <span className="stock-quantity">{item.quantity} {item.unit}</span>}</td>
+                  <td>
                     <small className="stock-recorded-time">
                       {formatDateTime(item.updatedAt || item.createdAt)}
                     </small>
                   </td>
+                  <td>{!readOnly && editingStockId === item._id ? (
+                    <input
+                      className="stock-inline-input"
+                      aria-label={`${item.name} reorder level`}
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={item.reorderLevel ?? 0}
+                      onChange={(e) => patchIngredientLocal(item._id, 'reorderLevel', e.target.value)}
+                    />
+                  ) : (item.reorderLevel ?? 0)}</td>
                   <td>{readOnly || editingStockId !== item._id ? (item.unitPrice ?? 0) : (
                     <input
                       className="stock-inline-input"
@@ -1119,7 +1167,7 @@ const StockTab = ({ readOnly = false }) => {
           {ingredients.length > 0 && (
             <tfoot>
               <tr className="stock-total-row">
-                <td colSpan={5}>Total price of all stock</td>
+                <td colSpan={6}>Total price of all stock</td>
                 <td><span className="stock-line-total">ETB {currency.format(stats.totalPrice)}</span></td>
                 {!readOnly && <td />}
               </tr>

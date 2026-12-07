@@ -464,7 +464,7 @@ const StockTab = ({ readOnly = false }) => {
     return <div className="stock-tab stock-loading">Loading stock...</div>;
   }
 
-  // Sub-tab views: Recipes, Purchase Orders, Inventory, Financials, Tax
+  // Sub-tab views: Recipes, Purchase Orders, Waste & Adjustments, Financials, Tax
   if (activeSubTab === 'recipes') {
     return (
       <>
@@ -828,7 +828,7 @@ const StockTab = ({ readOnly = false }) => {
             onClick={() => setActiveSubTab('inventory')}
             type="button"
           >
-            📊 Inventory
+            ♻️ Waste & Adjustments
           </button>
           <button
             className={activeSubTab === 'financials' ? 'stock-sub-tab active' : 'stock-sub-tab'}

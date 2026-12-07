@@ -466,9 +466,9 @@ const MaterialTab = () => {
               <table className="material-requests-table">
                 <thead>
                   <tr>
+                    <th>{t('Order #')}</th>
                     <th>{t('Delivery Staff')}</th>
                     <th>{t('Material')}</th>
-                    <th>{t('Category')}</th>
                     <th>{t('Qty')}</th>
                     <th>{t('Status')}</th>
                     <th>{t('Requested At')}</th>
@@ -479,12 +479,12 @@ const MaterialTab = () => {
                   {materialRequests.map((r) => (
                     <tr key={r._id}>
                       <td>
+                        <strong>{r.orderNumber || '—'}</strong>
+                      </td>
+                      <td>
                         <strong>{r.requestedByName || 'Unknown'}</strong>
                       </td>
                       <td>{r.materialName}</td>
-                      <td>
-                        {r.materialCategory === 'other' && r.customCategory ? r.customCategory : categoryLabels[r.materialCategory] || r.materialCategory || '—'}
-                      </td>
                       <td>{r.quantity}</td>
                       <td>
                         <span className={`status-badge status-${r.status}`}>
@@ -607,7 +607,6 @@ const MaterialTab = () => {
               <tr>
                 <th>{t('Material Name')}</th>
                 <th>{t('Description')}</th>
-                <th>{t('Category')}</th>
                 <th>{t('Price (ETB)')}</th>
                 <th>{t('Stock')}</th>
                 <th>{t('Status')}</th>
@@ -615,7 +614,7 @@ const MaterialTab = () => {
               </tr>
             </thead>
             <tbody>
-              {materialPagination.pageItems.map((material) => (
+                {materialPagination.pageItems.map((material) => (
               <tr key={material._id}>
                 <td>
                   <strong>{material.name}</strong>
@@ -626,9 +625,6 @@ const MaterialTab = () => {
                   ) : (
                     <span className="text-muted">—</span>
                   )}
-                </td>
-                <td>
-                  {material.category === 'other' && material.customCategory ? material.customCategory : categoryLabels[material.category] || material.category}
                 </td>
                 <td>
                   {material.price && material.price > 0 ? `ETB ${Number(material.price).toFixed(2)}` : t('Not set')}

@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/useLanguage';
-import { materialService } from '../../services/api';
+import { materialService, orderService } from '../../services/api';
 import { toast } from 'react-toastify';
 import './MaterialMenu.css';
 
@@ -20,6 +20,8 @@ const MaterialMenu = () => {
   const isDelivery = hasRole('delivery');
   const [materials, setMaterials] = useState([]);
   const [requests, setRequests] = useState([]);
+  const [assignedOrders, setAssignedOrders] = useState([]);
+  const [selectedOrder, setSelectedOrder] = useState(null);
   const [loading, setLoading] = useState(true);
   const [requestLoading, setRequestLoading] = useState(false);
   const [notes, setNotes] = useState('');
@@ -27,12 +29,6 @@ const MaterialMenu = () => {
   const [activeSection, setActiveSection] = useState('menu');
   const [searchOrder, setSearchOrder] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
-
-  useEffect(() => {
-    if (!isDelivery) return;
-    loadMaterials();
-    loadRequests();
-  }, [isDelivery]);
 
   const loadMaterials = useCallback(async () => {
     try {
@@ -48,12 +44,18 @@ const MaterialMenu = () => {
     }
   }, [t]);
 
-  const stockStatus = (stock) => {
-    const s = Number(stock || 0);
-    if (s <= 0) return { label: t('Out of Stock'), class: 'out-of-stock' };
-    if (s <= 5) return { label: t('Low Stock'), class: 'low-stock' };
-    return { label: t('In Stock'), class: 'in-stock' };
-  };
+  const loadAssignedOrders = useCallback(async () => {
+    try {
+      const orders = await orderService.getMyDeliveryOrders();
+      // Filter for active orders that are not yet delivered
+      const activeOrders = orders.filter(o => 
+        ['pending', 'confirmed', 'preparing', 'cooking', 'ready', 'out-for-delivery'].includes(o.status)
+      );
+      setAssignedOrders(activeOrders);
+    } catch (error) {
+      console.error('Error fetching assigned orders:', error);
+    }
+  }, []);
 
   const loadRequests = useCallback(async () => {
     try {
@@ -68,6 +70,20 @@ const MaterialMenu = () => {
       toast.error(error.message || t('Failed to load material history'));
     }
   }, [filterStatus, searchOrder, t]);
+
+  const stockStatus = (stock) => {
+    const s = Number(stock || 0);
+    if (s <= 0) return { label: t('Out of Stock'), class: 'out-of-stock' };
+    if (s <= 5) return { label: t('Low Stock'), class: 'low-stock' };
+    return { label: t('In Stock'), class: 'in-stock' };
+  };
+
+  useEffect(() => {
+    if (!isDelivery) return;
+    loadMaterials();
+    loadRequests();
+    loadAssignedOrders();
+  }, [isDelivery, loadMaterials, loadRequests, loadAssignedOrders]);
 
   const changeQuantity = (materialId, delta) => {
     setSelections((current) => {
@@ -103,6 +119,10 @@ const MaterialMenu = () => {
       toast.warning(t('Select at least one material'));
       return;
     }
+    if (!selectedOrder) {
+      toast.warning(t('Please select an order first'));
+      return;
+    }
 
     setRequestLoading(true);
     try {
@@ -110,6 +130,7 @@ const MaterialMenu = () => {
         materialId: items[0].materialId,
         quantity: items[0].quantity,
         notes,
+        orderNumber: selectedOrder.orderNumber || selectedOrder.dailyOrderNumber,
       });
       // If multiple materials, record each as its own request
       for (let i = 1; i < items.length; i += 1) {
@@ -117,6 +138,7 @@ const MaterialMenu = () => {
           materialId: items[i].materialId,
           quantity: items[i].quantity,
           notes,
+          orderNumber: selectedOrder.orderNumber || selectedOrder.dailyOrderNumber,
         });
       }
       toast.success(t('Material request recorded'));
@@ -211,6 +233,27 @@ const MaterialMenu = () => {
               <>
                 <form onSubmit={placeRequest} className="request-form">
                   <div className="form-group">
+                    <label>{t('Select Order *')}</label>
+                    <select
+                      value={selectedOrder ? (selectedOrder.orderNumber || selectedOrder.dailyOrderNumber || selectedOrder._id) : ''}
+                      onChange={(e) => {
+                        const selected = assignedOrders.find(o => (o.orderNumber || o.dailyOrderNumber || o._id) === e.target.value);
+                        setSelectedOrder(selected || null);
+                      }}
+                      required
+                    >
+                      <option value="">{t('Select an assigned order...')}</option>
+                      {assignedOrders.map((order) => (
+                        <option key={order._id} value={order.orderNumber || order.dailyOrderNumber || order._id}>
+                          #{order.orderNumber || order.dailyOrderNumber || order._id} - {order.customer?.name || order.orderName || t('No Customer')} - {order.status}
+                        </option>
+                      ))}
+                    </select>
+                    {assignedOrders.length === 0 && (
+                      <small className="form-hint">{t('No active assigned orders. Please check your delivery dashboard.')}</small>
+                    )}
+                  </div>
+                  <div className="form-group">
                     <label>{t('Notes (optional)')}</label>
                     <input
                       type="text"
@@ -225,7 +268,6 @@ const MaterialMenu = () => {
                       <thead>
                         <tr>
                           <th>{t('Material')}</th>
-                          <th>{t('Category')}</th>
                           <th>{t('Price (ETB)')}</th>
                           <th>{t('Stock')}</th>
                           <th>{t('Qty to Request')}</th>
@@ -240,21 +282,18 @@ const MaterialMenu = () => {
                           const isOutOfStock = stock <= 0;
                           const atStockLimit = qty >= stock;
                           return (
-                            <tr key={material._id} className={isOutOfStock ? 'out-of-stock-row' : ''}>
-                              <td>
-                                <strong>{material.name}</strong>
-                                <br />
-                                <span className="material-category">
-                                  {material.category === 'other' && material.customCategory ? material.customCategory : categoryLabels[material.category] || material.category}
-                                </span>
-                              </td>
-                              <td>
-                                {material.category === 'other' && material.customCategory ? material.customCategory : categoryLabels[material.category] || material.category}
-                              </td>
-                              <td>
-                                {material.price && material.price > 0 ? `ETB ${Number(material.price).toFixed(2)}` : t('Not set')}
-                              </td>
-                              <td>
+                                <tr key={material._id} className={isOutOfStock ? 'out-of-stock-row' : ''}>
+                                  <td>
+                                    <strong>{material.name}</strong>
+                                    <br />
+                                    <span className="material-category">
+                                      {material.category === 'other' && material.customCategory ? material.customCategory : categoryLabels[material.category] || material.category}
+                                    </span>
+                                  </td>
+                                  <td>
+                                    {material.price && material.price > 0 ? `ETB ${Number(material.price).toFixed(2)}` : t('Not set')}
+                                  </td>
+                                  <td>
                                 <span className={`stock-badge ${status.class}`}>{status.label}</span>
                                 <br />
                                 <span>{stock}</span>
@@ -359,7 +398,6 @@ const MaterialMenu = () => {
                       <thead>
                         <tr>
                           <th>{t('Material')}</th>
-                          <th>{t('Category')}</th>
                           <th>{t('Qty')}</th>
                           <th>{t('Unit Price')}</th>
                           <th>{t('Requested At')}</th>
@@ -371,7 +409,6 @@ const MaterialMenu = () => {
                         {group.items.map((r) => (
                           <tr key={r._id}>
                             <td>{r.materialName || r.name}</td>
-                            <td>{r.materialCategory === 'other' && r.customCategory ? r.customCategory : categoryLabels[r.materialCategory] || r.materialCategory || '—'}</td>
                             <td>{r.quantity}</td>
                             <td>ETB {Number(r.unitPrice || 0).toFixed(2)}</td>
                             <td>{new Date(r.createdAt).toLocaleString()}</td>

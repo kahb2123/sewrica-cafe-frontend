@@ -11,6 +11,7 @@ import usePagination from '../hooks/usePagination';
 import KitchenDisplayTab from './admin/tabs/KitchenDisplayTab';
 import StockTab from './admin/tabs/StockTab';
 import ExpenseTab from './admin/tabs/ExpenseTab';
+import MaterialTab from './admin/tabs/MaterialTab';
 import ReportsTab from './admin/tabs/ReportsTab';
 import StaffOrderEntry from './staff/StaffOrderEntry';
 import StaffProfile from './staff/StaffProfile';

@@ -15,10 +15,8 @@ export const useStripe = () => {
   return context;
 };
 
-// Initialize Stripe
-const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY);
-
 export const StripeProvider = ({ children }) => {
+  const [stripePromise] = useState(() => loadStripe(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY));
   const [paymentIntent, setPaymentIntent] = useState(null);
   const [processing, setProcessing] = useState(false);
   const [paymentError, setPaymentError] = useState(null);

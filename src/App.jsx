@@ -28,6 +28,7 @@ import StaffDashboard from './pages/StaffDashboard';
 import SupplyChainDashboard from './pages/SupplyChainDashboard';
 import StaffLogin from './pages/StaffLogin';
 import { useLanguage } from './context/useLanguage';
+import { StripeProvider } from './context/StripeContext';
 import scrollToPageTop from './utils/scrollToPageTop';
 
 // Import CSS
@@ -66,7 +67,11 @@ function App() {
                 {/* Public Routes */}
                 <Route path="/" element={<Home />} />
                 <Route path="/menu" element={<Menu />} />
-                <Route path="/cart" element={<Cart />} />
+                <Route path="/cart" element={
+                  <StripeProvider>
+                    <Cart />
+                  </StripeProvider>
+                } />
                 <Route path="/order-confirmation/:orderId" element={<PaymentConfirmation />} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/contact" element={<Contact />} />

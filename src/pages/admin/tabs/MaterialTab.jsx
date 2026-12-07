@@ -466,7 +466,6 @@ const MaterialTab = () => {
               <table className="material-requests-table">
                 <thead>
                   <tr>
-                    <th>{t('Order #')}</th>
                     <th>{t('Delivery Staff')}</th>
                     <th>{t('Material')}</th>
                     <th>{t('Qty')}</th>
@@ -478,9 +477,6 @@ const MaterialTab = () => {
                 <tbody>
                   {materialRequests.map((r) => (
                     <tr key={r._id}>
-                      <td>
-                        <strong>{r.orderNumber || '—'}</strong>
-                      </td>
                       <td>
                         <strong>{r.requestedByName || 'Unknown'}</strong>
                       </td>

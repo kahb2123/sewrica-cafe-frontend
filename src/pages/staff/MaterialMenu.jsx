@@ -379,20 +379,19 @@ const MaterialMenu = () => {
             </button>
           </div>
 
-          {requests.length === 0 ? (
-            <div className="empty-state">
-              <div className="empty-icon">📭</div>
-              <h3>{t('No material requests yet')}</h3>
-              <p>{t('Your material requests will appear here, grouped by Order Number.')}</p>
-            </div>
-          ) : (
-            <div className="order-groups">
-              {groupByOrder(requests).map((group) => (
-                <div key={group.orderNumber} className="order-group">
-                  <div className="order-group-header">
-                    <span className="order-number-label">#{t('Order')} {group.orderNumber}</span>
-                    <span className="order-item-count">{group.items.length} {t('items')}</span>
-                  </div>
+            {requests.length === 0 ? (
+              <div className="empty-state">
+                <div className="empty-icon">📭</div>
+                <h3>{t('No material requests yet')}</h3>
+                <p>{t('Your material requests will appear here.')}</p>
+              </div>
+            ) : (
+              <div className="order-groups">
+                {groupByOrder(requests).map((group) => (
+                  <div key={group.orderNumber} className="order-group">
+                    <div className="order-group-header">
+                      <span className="order-item-count">{group.items.length} {t('items')}</span>
+                    </div>
                   <div className="material-table">
                     <table>
                       <thead>

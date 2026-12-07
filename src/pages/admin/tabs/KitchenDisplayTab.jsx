@@ -90,7 +90,6 @@ const KitchenDisplayTab = ({ readOnly = false, tvMode = false }) => {
   const audioContextRef = useRef(null);
   const { canWritePage, userRole } = useAuth();
   const { connected, socket } = useSocket();
-  const canCancelOrder = !readOnly && ['admin', 'cashier'].includes(userRole);
   const canAssignStaff = !readOnly
     && canWritePage('staffDashboard')
     && canWritePage('staffOrdersCooking');
@@ -249,32 +248,6 @@ const KitchenDisplayTab = ({ readOnly = false, tvMode = false }) => {
       loadOrders(false);
     } finally {
       setBusyChefIds(new Set());
-    }
-  };
-
-  const cancelOrder = async (order) => {
-    if (!canCancelOrder || busyChefIds.has(order._id)) return;
-    if (!window.confirm(t('Are you sure you want to cancel this order?'))) return;
-
-    setBusyChefIds((prev) => new Set([...prev, order._id]));
-    try {
-      await staffService.updateKitchenOrderStatus(
-        order._id,
-        'cancelled',
-        'Cancelled from kitchen display'
-      );
-      setOrders((prev) => prev.filter((item) => item._id !== order._id));
-      toast.success(t('Order cancelled successfully'));
-    } catch (error) {
-      console.error('Kitchen: failed to cancel order', error);
-      toast.error(error.message || t('Failed to cancel order'));
-      loadOrders(false);
-    } finally {
-      setBusyChefIds((prev) => {
-        const next = new Set(prev);
-        next.delete(order._id);
-        return next;
-      });
     }
   };
 
@@ -635,16 +608,6 @@ const KitchenDisplayTab = ({ readOnly = false, tvMode = false }) => {
                               ? `⏳ ${t('Saving…')}`
                               : `✅ ${t(userRole === 'admin' ? 'Complete & Mark Paid' : 'Complete')}`}
                           </button>
-                          {canCancelOrder && (
-                            <button
-                              className="kds-cancel-btn"
-                              onClick={() => cancelOrder(order)}
-                              disabled={isBusy}
-                              aria-label={`${t('Cancel order')} #${getOrderNumberLabel(order.orderNumber)}`}
-                            >
-                              ❌ {t('Cancel order')}
-                            </button>
-                          )}
                         </div>
                       )}
                     </div>

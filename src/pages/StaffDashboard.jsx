@@ -11,6 +11,7 @@ import usePagination from '../hooks/usePagination';
 import KitchenDisplayTab from './admin/tabs/KitchenDisplayTab';
 import StockTab from './admin/tabs/StockTab';
 import ExpenseTab from './admin/tabs/ExpenseTab';
+import ReportsTab from './admin/tabs/ReportsTab';
 import StaffOrderEntry from './staff/StaffOrderEntry';
 import StaffProfile from './staff/StaffProfile';
 import MaterialMenu from './staff/MaterialMenu';
@@ -419,7 +420,7 @@ const StaffDashboard = () => {
 
   const getNavTabs = () => {
     const tabs = [];
-    if (canReadPage('staffOrderEntry')) {
+    if (canReadPage('staffOrderEntry') && !hasRole('cashier')) {
       tabs.push({ id: 'order-entry', label: t('New Order'), icon: '🧾' });
     }
     if (canReadPage('staffDashboard')) {
@@ -433,6 +434,12 @@ const StaffDashboard = () => {
     }
     if (canReadPage('adminExpenses')) {
       tabs.push({ id: 'expenses', label: t('Expenses'), icon: '💸' });
+    }
+    if (canReadPage('adminReports')) {
+      tabs.push({ id: 'reports', label: t('Reports'), icon: '📈' });
+    }
+    if (canReadPage('adminMaterials') && !hasRole('delivery')) {
+      tabs.push({ id: 'materials', label: t('Material Display'), icon: '📦' });
     }
     if (hasRole('delivery')) {
       tabs.push({ id: 'materials', label: t('Materials'), icon: '📦' });
@@ -727,9 +734,19 @@ const StaffDashboard = () => {
           </div>
         )}
 
+        {activeTab === 'reports' && canReadPage('adminReports') && (
+          <ReportsTab />
+        )}
+
         {activeTab === 'materials' && hasRole('delivery') && (
           <div className="page-wrapper">
             <MaterialMenu />
+          </div>
+        )}
+
+        {activeTab === 'materials' && canReadPage('adminMaterials') && !hasRole('delivery') && (
+          <div className="page-wrapper">
+            <MaterialTab readOnly />
           </div>
         )}
 

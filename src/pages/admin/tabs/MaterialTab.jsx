@@ -17,8 +17,8 @@ const categoryLabels = {
   other: 'Other',
 };
 
-const MaterialTab = () => {
-  const { user, isAuthenticated } = useAuth();
+const MaterialTab = ({ readOnly = false }) => {
+  const { user, isAuthenticated, canReadPage } = useAuth();
   const { t } = useLanguage();
   const [materials, setMaterials] = useState([]);
   const [materialRequests, setMaterialRequests] = useState([]);
@@ -38,7 +38,7 @@ const MaterialTab = () => {
   const [activeSearch, setActiveSearch] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
-  const [activeSubTab, setActiveSubTab] = useState('manage');
+  const [activeSubTab, setActiveSubTab] = useState(readOnly ? 'display' : 'manage');
   const [submittingRequest, setSubmittingRequest] = useState(null);
   const [materialReport, setMaterialReport] = useState([]);
   const [reportLoading, setReportLoading] = useState(false);
@@ -102,18 +102,22 @@ const MaterialTab = () => {
 
   useEffect(() => {
     if (!isAuthenticated) return;
-    if (!user || user.role !== 'admin') {
-      toast.error(t('Admin access required'));
+    if (!user || (user.role !== 'admin' && (!readOnly || !canReadPage('adminMaterials')))) {
+      toast.error(t('Access denied'));
       return;
     }
-    fetchMaterials();
+    if (readOnly) {
+      setLoading(false);
+    } else {
+      fetchMaterials();
+    }
     if (activeSubTab === 'display') {
       fetchMaterialRequests();
     }
     if (activeSubTab === 'report') {
       fetchMaterialReport();
     }
-  }, [isAuthenticated, user, fetchMaterials, t, activeSubTab, fetchMaterialRequests, fetchMaterialReport]);
+  }, [isAuthenticated, user, readOnly, canReadPage, fetchMaterials, t, activeSubTab, fetchMaterialRequests, fetchMaterialReport]);
 
   const resetForm = () => {
     setEditing(null);
@@ -263,7 +267,7 @@ const MaterialTab = () => {
     );
   }
 
-  if (!user || user.role !== 'admin') {
+  if (!user || (user.role !== 'admin' && (!readOnly || !canReadPage('adminMaterials')))) {
     return null;
   }
 
@@ -272,9 +276,11 @@ const MaterialTab = () => {
       <div className="tab-header">
         <div>
           <p className="eyebrow">{t('Delivery materials')}</p>
-          <h1 className="page-title">{t('Material Management')}</h1>
+          <h1 className="page-title">{t(readOnly ? 'Material Display' : 'Material Management')}</h1>
           <p className="page-subtitle">
-            {t('Manage delivery bags, packaging, utensils, and containers staff can request for orders.')}
+            {t(readOnly
+              ? 'View delivery staff material requests and their current status.'
+              : 'Manage delivery bags, packaging, utensils, and containers staff can request for orders.')}
           </p>
         </div>
         <PermissionGate permission={PERMISSIONS.MATERIALS_MANAGE} fallback={null}>
@@ -285,13 +291,15 @@ const MaterialTab = () => {
       </div>
 
       <div className="material-sub-nav">
-        <button
-          className={`material-sub-tab ${activeSubTab === 'manage' ? 'active' : ''}`}
-          onClick={() => setActiveSubTab('manage')}
-          type="button"
-        >
-          📦 {t('Manage Materials')}
-        </button>
+        {!readOnly && (
+          <button
+            className={`material-sub-tab ${activeSubTab === 'manage' ? 'active' : ''}`}
+            onClick={() => setActiveSubTab('manage')}
+            type="button"
+          >
+            📦 {t('Manage Materials')}
+          </button>
+        )}
         <button
           className={`material-sub-tab ${activeSubTab === 'display' ? 'active' : ''}`}
           onClick={() => { setActiveSubTab('display'); fetchMaterialRequests(); }}
@@ -299,13 +307,15 @@ const MaterialTab = () => {
         >
           📋 {t('Material Display')}
         </button>
-        <button
-          className={`material-sub-tab ${activeSubTab === 'report' ? 'active' : ''}`}
-          onClick={() => { setActiveSubTab('report'); fetchMaterialReport(); }}
-          type="button"
-        >
-          📊 {t('Material Report')}
-        </button>
+        {!readOnly && (
+          <button
+            className={`material-sub-tab ${activeSubTab === 'report' ? 'active' : ''}`}
+            onClick={() => { setActiveSubTab('report'); fetchMaterialReport(); }}
+            type="button"
+          >
+            📊 {t('Material Report')}
+          </button>
+        )}
       </div>
 
       <div className="material-toolbar">
@@ -471,7 +481,7 @@ const MaterialTab = () => {
                     <th>{t('Qty')}</th>
                     <th>{t('Status')}</th>
                     <th>{t('Requested At')}</th>
-                    <th>{t('Action')}</th>
+                    {!readOnly && <th>{t('Action')}</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -488,8 +498,9 @@ const MaterialTab = () => {
                         </span>
                       </td>
                       <td>{new Date(r.createdAt).toLocaleString()}</td>
-                      <td>
-                        {r.status === 'pending' && (
+                      {!readOnly && (
+                        <td>
+                          {r.status === 'pending' && (
                           <button
                             className="btn-fulfill"
                             onClick={() => fulfillRequest(r._id)}
@@ -497,8 +508,8 @@ const MaterialTab = () => {
                           >
                             {submittingRequest === r._id ? t('Fulfilling…') : t('Fulfill')}
                           </button>
-                        )}
-                        {r.status === 'fulfilled' && (
+                          )}
+                          {r.status === 'fulfilled' && (
                           <button
                             className="btn-return"
                             onClick={() => returnRequest(r._id)}
@@ -506,8 +517,9 @@ const MaterialTab = () => {
                           >
                             {submittingRequest === r._id ? t('Returning…') : t('Complete')}
                           </button>
-                        )}
-                      </td>
+                          )}
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>

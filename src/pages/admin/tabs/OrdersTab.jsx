@@ -143,12 +143,17 @@ const OrdersTab = () => {
 
   const handleRejectOrder = async () => {
     if (!selectedOrder) return;
+    const reason = rejectionReason.trim();
+    if (!reason) {
+      toast.error('Cancellation reason is required');
+      return;
+    }
     
     try {
       await adminService.updateOrderStatus(
         selectedOrder._id, 
         'cancelled', 
-        rejectionReason || 'Order rejected by admin'
+        reason
       );
       toast.info('Order rejected');
       setShowRejectModal(false);
@@ -593,12 +598,12 @@ const OrdersTab = () => {
               <div className="order-card-footer">
                 {['pending', 'confirmed', 'preparing', 'cooking'].includes(order.status) && (
                   <div className="accept-reject-buttons">
-                    <div className="workflow-note">Orders can be rejected until the kitchen marks them ready.</div>
+                    <div className="workflow-note">Orders can be cancelled until the kitchen marks them ready.</div>
                     <button onClick={() => {
                       setSelectedOrder(order);
                       setShowRejectModal(true);
                     }} className="btn-reject">
-                      ✗ Reject Order
+                      ✗ Cancel Order
                     </button>
                   </div>
                 )}

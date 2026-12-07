@@ -240,7 +240,7 @@ Thank you for choosing SEWRICA Cafe!
           <div className="info-item">
             <span className="label">{t('Status')}</span>
             <span className={`value status-${orderStatus}`}>
-              {t(orderStatus.charAt(0).toUpperCase() + orderStatus.slice(1))}
+              {t(orderStatus.charAt(0).toUpperCase() + orderStatus.slice(1).replace(/-/g, ' '))}
             </span>
           </div>
         </div>

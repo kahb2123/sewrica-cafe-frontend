@@ -421,8 +421,38 @@ const Menu = () => {
                 {t('Explore our delicious selection of Ethiopian and international dishes')}
               </p>
             </div>
-            <div className="hero-search">
-              <div className="search-box-hero">
+          </div>
+        </div>
+      </section>
+
+      {/* Categories & Controls Section - Search stacked below categories */}
+      <section className="menu-controls">
+        <div className="container">
+          <div className="controls-wrapper">
+            {/* Categories - Horizontal scroll on mobile, wrap on desktop */}
+            <div className="categories-wrapper">
+              <button
+                className={`category-btn ${activeCategory === 'all' ? 'active' : ''}`}
+                onClick={() => setActiveCategory('all')}
+              >
+                <MdRestaurantMenu className="category-icon" />
+                <span>{t('All Items')}</span>
+              </button>
+              {displayedCategories.map(category => (
+                  <button
+                    key={category}
+                    className={`category-btn ${activeCategory === category ? 'active' : ''}`}
+                    onClick={() => setActiveCategory(category)}
+                  >
+                    <span className="category-icon">{getCategoryIcon(category)}</span>
+                    <span>{getCategoryLabel(category)}</span>
+                  </button>
+              ))}
+            </div>
+
+            {/* Search Box - Stacked below categories on all devices */}
+            <div className="search-box-wrapper">
+              <div className="search-box">
                 <FaSearch className="search-icon" />
                 <input
                   type="text"
@@ -433,41 +463,16 @@ const Menu = () => {
                 />
               </div>
             </div>
-          </div>
-        </div>
-      </section>
 
-      {/* Categories & Controls Section */}
-      <section className="menu-controls">
-        <div className="container">
-          <div className="categories-wrapper">
-            <button
-              className={`category-btn ${activeCategory === 'all' ? 'active' : ''}`}
-              onClick={() => setActiveCategory('all')}
-            >
-              <MdRestaurantMenu className="category-icon" />
-              <span>{t('All Items')}</span>
-            </button>
-            {displayedCategories.map(category => (
-                <button
-                  key={category}
-                  className={`category-btn ${activeCategory === category ? 'active' : ''}`}
-                  onClick={() => setActiveCategory(category)}
-                >
-                  <span className="category-icon">{getCategoryIcon(category)}</span>
-                  <span>{getCategoryLabel(category)}</span>
-                </button>
-            ))}
-          </div>
-
-          {/* Filters Toggle */}
-          <div className="filters-toggle-wrapper">
-            <button 
-              className={`filter-toggle ${showFilters ? 'active' : ''}`}
-              onClick={() => setShowFilters(!showFilters)}
-            >
-              <FaFilter /> {t('Filters')}
-            </button>
+            {/* Filters Toggle */}
+            <div className="filters-toggle-wrapper">
+              <button 
+                className={`filter-toggle ${showFilters ? 'active' : ''}`}
+                onClick={() => setShowFilters(!showFilters)}
+              >
+                <FaFilter /> {t('Filters')}
+              </button>
+            </div>
           </div>
 
           {showFilters && (

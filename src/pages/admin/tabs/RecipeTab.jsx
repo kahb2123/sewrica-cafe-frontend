@@ -460,6 +460,7 @@ const RecipeTab = ({ readOnly = false }) => {
               <tbody>
                 {recipes.map(recipe => {
                   const latest = recipe.latestVersion;
+                  const hasCostingIssues = latest?.costingIssues?.length > 0;
                   const menuItem = menuItemById[recipe.menuItem];
                   return (
                     <tr key={recipe._id}>
@@ -467,9 +468,13 @@ const RecipeTab = ({ readOnly = false }) => {
                         <strong>{recipe.menuItemName || (menuItem ? menuItem.name : 'Unknown')}</strong>
                       </td>
                       <td>ETB {currency.format(recipe.menuItemSellingPrice || 0)}</td>
-                      <td>ETB {currency.format(latest ? latest.totalRecipeCost : 0)}</td>
-                      <td>{latest ? latest.foodCostPercent : 0}%</td>
-                      <td>{latest ? latest.grossProfitMarginPercent : 0}%</td>
+                      <td>
+                        {hasCostingIssues
+                          ? 'Check units'
+                          : `ETB ${currency.format(latest ? latest.totalRecipeCost : 0)}`}
+                      </td>
+                      <td>{hasCostingIssues ? '—' : `${latest ? latest.foodCostPercent : 0}%`}</td>
+                      <td>{hasCostingIssues ? '—' : `${latest ? latest.grossProfitMarginPercent : 0}%`}</td>
                       <td>
                         <span className={recipe.isActive ? 'stock-active' : 'stock-archived'}>
                           {recipe.isActive ? 'Active' : 'Archived'}

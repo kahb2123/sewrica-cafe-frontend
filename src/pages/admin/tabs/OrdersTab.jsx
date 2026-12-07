@@ -29,6 +29,20 @@ const getCafeDateKey = (value) => {
   return `${parts.year}-${parts.month}-${parts.day}`;
 };
 
+const CancellationNote = ({ order }) => {
+  if (order.status !== 'cancelled') return null;
+  const cancellation = [...(order.statusHistory || [])]
+    .reverse()
+    .find((entry) => entry.status === 'cancelled' && entry.notes?.trim());
+  if (!cancellation) return null;
+
+  return (
+    <div className="order-cancellation-note" role="note">
+      <strong>Cancellation reason:</strong> {cancellation.notes}
+    </div>
+  );
+};
+
 const OrdersTab = () => {
   const { user, isAuthenticated } = useAuth();
   const navigate = useNavigate();
@@ -510,6 +524,7 @@ const OrdersTab = () => {
                   <p><strong>📞 Phone:</strong> {order.customerPhone || order.customer?.phone || 'N/A'}</p>
                   <p><strong>💰 Total:</strong> ETB {order.totalAmount}</p>
                 </div>
+                <CancellationNote order={order} />
 
                 <div className="assignment-info">
                   <h4>👨‍🍳 Staff Assignments</h4>

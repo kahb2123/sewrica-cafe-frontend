@@ -6,6 +6,7 @@ import { staffService, getOrderNumberLabel } from '../../../services/api';
 import { useAuth } from '../../../context/AuthContext';
 import { useSocket } from '../../../context/SocketContext';
 import { useLanguage } from '../../../context/useLanguage';
+import RejectOrderModal from '../components/modals/RejectOrderModal';
 import './KitchenDisplayTab.css';
 
 const KITCHEN_REFRESH_INTERVAL_MS = 15000;
@@ -85,11 +86,15 @@ const KitchenDisplayTab = ({ readOnly = false, tvMode = false }) => {
   const [busyChefIds, setBusyChefIds] = useState(new Set());
   const [busyDeliveryIds, setBusyDeliveryIds] = useState(new Set());
   const [busyWaiterIds, setBusyWaiterIds] = useState(new Set());
+  const [orderToCancel, setOrderToCancel] = useState(null);
+  const [cancellationReason, setCancellationReason] = useState('');
+  const [showCancelModal, setShowCancelModal] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [assignmentSoundEnabled, setAssignmentSoundEnabled] = useState(false);
   const audioContextRef = useRef(null);
   const { canWritePage, userRole } = useAuth();
   const { connected, socket } = useSocket();
+  const canCancelOrder = !readOnly && userRole === 'admin';
   const canAssignStaff = !readOnly
     && canWritePage('staffDashboard')
     && canWritePage('staffOrdersCooking');
@@ -248,6 +253,36 @@ const KitchenDisplayTab = ({ readOnly = false, tvMode = false }) => {
       loadOrders(false);
     } finally {
       setBusyChefIds(new Set());
+    }
+  };
+
+  const cancelOrder = async () => {
+    if (!canCancelOrder || !orderToCancel || !cancellationReason.trim()) return;
+    const order = orderToCancel;
+    if (busyChefIds.has(order._id)) return;
+
+    setBusyChefIds((prev) => new Set([...prev, order._id]));
+    try {
+      await staffService.updateKitchenOrderStatus(
+        order._id,
+        'cancelled',
+        cancellationReason.trim()
+      );
+      setOrders((prev) => prev.filter((item) => item._id !== order._id));
+      setShowCancelModal(false);
+      setOrderToCancel(null);
+      setCancellationReason('');
+      toast.success(t('Order cancelled successfully'));
+    } catch (error) {
+      console.error('Kitchen: failed to cancel order', error);
+      toast.error(error.message || t('Failed to cancel order'));
+      loadOrders(false);
+    } finally {
+      setBusyChefIds((prev) => {
+        const next = new Set(prev);
+        next.delete(order._id);
+        return next;
+      });
     }
   };
 
@@ -608,6 +643,20 @@ const KitchenDisplayTab = ({ readOnly = false, tvMode = false }) => {
                               ? `⏳ ${t('Saving…')}`
                               : `✅ ${t(userRole === 'admin' ? 'Complete & Mark Paid' : 'Complete')}`}
                           </button>
+                          {canCancelOrder && ['pending', 'confirmed', 'preparing', 'cooking'].includes(order.status) && (
+                            <button
+                              className="kds-cancel-btn"
+                              onClick={() => {
+                                setOrderToCancel(order);
+                                setCancellationReason('');
+                                setShowCancelModal(true);
+                              }}
+                              disabled={isBusy}
+                              aria-label={`${t('Cancel order')} #${getOrderNumberLabel(order.orderNumber)}`}
+                            >
+                              ❌ {t('Cancel order')}
+                            </button>
+                          )}
                         </div>
                       )}
                     </div>
@@ -618,6 +667,18 @@ const KitchenDisplayTab = ({ readOnly = false, tvMode = false }) => {
           )}
         </div>
       </div>
+      <RejectOrderModal
+        isOpen={showCancelModal}
+        onClose={() => {
+          setShowCancelModal(false);
+          setOrderToCancel(null);
+          setCancellationReason('');
+        }}
+        order={orderToCancel}
+        onReject={cancelOrder}
+        rejectionReason={cancellationReason}
+        setRejectionReason={setCancellationReason}
+      />
     </div>
   );
 };

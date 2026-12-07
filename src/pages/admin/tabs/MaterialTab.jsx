@@ -20,6 +20,7 @@ const categoryLabels = {
 const MaterialTab = ({ readOnly = false }) => {
   const { user, isAuthenticated, canReadPage } = useAuth();
   const { t } = useLanguage();
+  const isCashier = user?.role?.toLowerCase() === 'cashier';
   const [materials, setMaterials] = useState([]);
   const [materialRequests, setMaterialRequests] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -102,7 +103,7 @@ const MaterialTab = ({ readOnly = false }) => {
 
   useEffect(() => {
     if (!isAuthenticated) return;
-    if (!user || (user.role !== 'admin' && (!readOnly || !canReadPage('adminMaterials')))) {
+    if (!user || (user.role !== 'admin' && (!readOnly || (!isCashier && !canReadPage('adminMaterials'))))) {
       toast.error(t('Access denied'));
       return;
     }
@@ -117,7 +118,7 @@ const MaterialTab = ({ readOnly = false }) => {
     if (activeSubTab === 'report') {
       fetchMaterialReport();
     }
-  }, [isAuthenticated, user, readOnly, canReadPage, fetchMaterials, t, activeSubTab, fetchMaterialRequests, fetchMaterialReport]);
+  }, [isAuthenticated, user, isCashier, readOnly, canReadPage, fetchMaterials, t, activeSubTab, fetchMaterialRequests, fetchMaterialReport]);
 
   const resetForm = () => {
     setEditing(null);
@@ -267,7 +268,7 @@ const MaterialTab = ({ readOnly = false }) => {
     );
   }
 
-  if (!user || (user.role !== 'admin' && (!readOnly || !canReadPage('adminMaterials')))) {
+  if (!user || (user.role !== 'admin' && (!readOnly || (!isCashier && !canReadPage('adminMaterials'))))) {
     return null;
   }
 

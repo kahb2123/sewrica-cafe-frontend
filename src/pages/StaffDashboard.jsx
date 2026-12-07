@@ -438,7 +438,7 @@ const StaffDashboard = () => {
     if (canReadPage('adminReports')) {
       tabs.push({ id: 'reports', label: t('Reports'), icon: '📈' });
     }
-    if (canReadPage('adminMaterials') && !hasRole('delivery')) {
+    if ((canReadPage('adminMaterials') || hasRole('cashier')) && !hasRole('delivery')) {
       tabs.push({ id: 'materials', label: t('Material Display'), icon: '📦' });
     }
     if (hasRole('delivery')) {
@@ -744,7 +744,7 @@ const StaffDashboard = () => {
           </div>
         )}
 
-        {activeTab === 'materials' && canReadPage('adminMaterials') && !hasRole('delivery') && (
+        {activeTab === 'materials' && (canReadPage('adminMaterials') || hasRole('cashier')) && !hasRole('delivery') && (
           <div className="page-wrapper">
             <MaterialTab readOnly />
           </div>

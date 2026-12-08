@@ -2,11 +2,18 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
 import { useAuth } from '../../../context/AuthContext';
 import { ingredientService } from '../../../services/api';
+import {
+  createDemoId,
+  getDemoSupplyChainData,
+  resetDemoSupplyChainData,
+  updateDemoSupplyChainData
+} from '../../../services/supplyChainDemo';
 import Pagination from '../../../components/Pagination';
 import usePagination from '../../../hooks/usePagination';
 import RecipeTab from './RecipeTab';
 import PurchaseOrderTab from './PurchaseOrderTab';
 import InventoryTab from './InventoryTab';
+import ExpenseTab from './ExpenseTab';
 import FinancialTab from './FinancialTab';
 import TaxTab from './TaxTab';
 import './StockTab.css';
@@ -68,8 +75,10 @@ const formatDateTime = (value) => {
   }).format(date);
 };
 
-const StockTab = ({ readOnly = false }) => {
+const StockTab = ({ readOnly = false, initialDemoMode = false, lockDemoMode = false }) => {
   const { user } = useAuth();
+  const [demoMode, setDemoMode] = useState(initialDemoMode);
+  const [demoVersion, setDemoVersion] = useState(0);
   const [ingredients, setIngredients] = useState([]);
   const [withdrawals, setWithdrawals] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -94,6 +103,13 @@ const StockTab = ({ readOnly = false }) => {
   const loadData = useCallback(async (showLoading = true) => {
     try {
       if (showLoading) setLoading(true);
+      if (demoMode) {
+        const demoData = getDemoSupplyChainData();
+        setIngredients(demoData.ingredients);
+        setWithdrawals(demoData.withdrawals);
+        setLoading(false);
+        return;
+      }
       const [ingredientResponse, withdrawalResponse] = await Promise.all([
         ingredientService.getAll(),
         ingredientService.getWithdrawals(50)
@@ -105,12 +121,30 @@ const StockTab = ({ readOnly = false }) => {
     } finally {
       if (showLoading) setLoading(false);
     }
-  }, []);
+  }, [demoMode]);
 
   useEffect(() => { loadData(); }, [loadData]);
 
   useEffect(() => {
     if (activeView !== 'report') return undefined;
+
+    if (demoMode) {
+      setReportLoading(true);
+      const demoData = getDemoSupplyChainData();
+      setMovementReport({
+        stockIn: demoData.movementReport.stockIn.filter((entry) => (
+          entry.createdAt.slice(0, 10) >= reportRange.start
+          && entry.createdAt.slice(0, 10) <= reportRange.end
+        )),
+        stockOut: demoData.movementReport.stockOut.filter((entry) => (
+          entry.createdAt.slice(0, 10) >= reportRange.start
+          && entry.createdAt.slice(0, 10) <= reportRange.end
+        )),
+        period: reportRange
+      });
+      setReportLoading(false);
+      return undefined;
+    }
 
     let cancelled = false;
     setReportLoading(true);
@@ -129,7 +163,7 @@ const StockTab = ({ readOnly = false }) => {
       });
 
     return () => { cancelled = true; };
-  }, [activeView, reportRange]);
+  }, [activeView, demoMode, reportRange]);
 
   const ingredientById = useMemo(
     () => Object.fromEntries(ingredients.map((item) => [item._id, item])),
@@ -201,6 +235,56 @@ const StockTab = ({ readOnly = false }) => {
     if (period !== 'custom') setReportRange(getPeriodRange(period));
   };
 
+  const applyDemoSnapshot = (demoData) => {
+    setIngredients(demoData.ingredients);
+    setWithdrawals(demoData.withdrawals);
+    setMovementReport(demoData.movementReport);
+    setPurchase(emptyPurchase);
+    setWithdrawal(emptyWithdrawal);
+    setNewIngredient(emptyNewIngredient);
+    setEditingStockId(null);
+    setEditingStockOriginal(null);
+    setEditingMovement(null);
+  };
+
+  const startDemo = () => {
+    const demoData = resetDemoSupplyChainData();
+    applyDemoSnapshot(demoData);
+    setDemoMode(true);
+    setActiveSubTab('manage');
+    setActiveView('manage');
+    setDemoVersion((version) => version + 1);
+  };
+
+  const resetDemo = () => {
+    const demoData = resetDemoSupplyChainData();
+    applyDemoSnapshot(demoData);
+    setActiveSubTab('manage');
+    setActiveView('manage');
+    setDemoVersion((version) => version + 1);
+    loadData(false);
+  };
+
+  const exitDemo = () => {
+    if (lockDemoMode) return;
+    setDemoMode(false);
+    setActiveSubTab('manage');
+    setActiveView('manage');
+  };
+
+  const backToStock = () => {
+    setActiveSubTab('manage');
+    setActiveView('manage');
+    loadData(false);
+  };
+
+  const demoNotice = demoMode && (
+    <aside className="stock-demo-notice" role="status">
+      <strong>Demo mode</strong>
+      <span>Sample data only. Changes stay in memory and are never sent to the live system.</span>
+    </aside>
+  );
+
   const beginMovementEdit = (entry, kind) => {
     setEditingMovement({
       id: entry._id,
@@ -215,19 +299,56 @@ const StockTab = ({ readOnly = false }) => {
 
   const saveMovementEdit = async () => {
     const quantity = Number(editingMovement.quantity);
+    const unitCost = Number(editingMovement.unitCost);
     if (!Number.isFinite(quantity) || quantity <= 0) {
       toast.error('Amount must be greater than 0');
+      return;
+    }
+    if (editingMovement.kind === 'stock_in' && (!Number.isFinite(unitCost) || unitCost < 0)) {
+      toast.error('Unit cost cannot be negative');
       return;
     }
 
     try {
       setSavingMovement(true);
+      if (demoMode) {
+        const demoData = updateDemoSupplyChainData((data) => {
+          if (editingMovement.kind === 'stock_in') {
+            const movement = data.movementReport.stockIn.find((entry) => entry._id === editingMovement.id);
+            if (!movement) return data;
+            const ingredient = data.ingredients.find((item) => item._id === movement.ingredientId);
+            if (ingredient) {
+              ingredient.quantity = Number(ingredient.quantity) + quantity - Number(movement.quantity);
+              ingredient.unitPrice = unitCost;
+              ingredient.updatedAt = new Date().toISOString();
+            }
+            movement.quantity = quantity;
+            movement.unitCost = unitCost;
+            movement.totalValue = quantity * unitCost;
+          } else {
+            const movement = data.movementReport.stockOut.find((entry) => entry._id === editingMovement.id);
+            if (!movement) return data;
+            const ingredient = data.ingredients.find((item) => item._id === movement.ingredientId);
+            if (ingredient) {
+              ingredient.quantity = Number(ingredient.quantity) + Number(movement.quantity) - quantity;
+              ingredient.updatedAt = new Date().toISOString();
+              movement.remainingAfter = ingredient.quantity;
+            }
+            movement.quantity = quantity;
+            movement.reason = editingMovement.reason;
+            movement.note = editingMovement.note;
+            movement.totalValue = quantity * (Number(ingredient?.unitPrice) || 0);
+            data.withdrawals = data.movementReport.stockOut;
+          }
+          return data;
+        });
+        setMovementReport(demoData.movementReport);
+        setEditingMovement(null);
+        toast.success('Demo stock movement updated locally');
+        loadData(false);
+        return;
+      }
       if (editingMovement.kind === 'stock_in') {
-        const unitCost = Number(editingMovement.unitCost);
-        if (!Number.isFinite(unitCost) || unitCost < 0) {
-          toast.error('Unit cost cannot be negative');
-          return;
-        }
         await ingredientService.updatePurchase(
           editingMovement.ingredientId,
           editingMovement.id,
@@ -283,6 +404,43 @@ const StockTab = ({ readOnly = false }) => {
       }
       try {
         setSubmitting(true);
+        if (demoMode) {
+          const demoData = updateDemoSupplyChainData((data) => {
+            const ingredient = {
+              _id: createDemoId('ingredient'),
+              name: newIngredient.name.trim(),
+              unit: newIngredient.unit,
+              quantity: Number(newIngredient.quantity || 0),
+              unitPrice: Number(newIngredient.unitPrice || 0),
+              reorderLevel: Number(newIngredient.reorderLevel || 0),
+              supplier: user?.name || 'Demo Staff',
+              createdAt: new Date().toISOString(),
+              updatedAt: new Date().toISOString()
+            };
+            data.ingredients.push(ingredient);
+            data.ingredients.sort((a, b) => a.name.localeCompare(b.name));
+            if (ingredient.quantity > 0) {
+              data.movementReport.stockIn.unshift({
+                _id: createDemoId('stock-in'),
+                ingredientId: ingredient._id,
+                ingredientName: ingredient.name,
+                quantity: ingredient.quantity,
+                unit: ingredient.unit,
+                unitCost: ingredient.unitPrice,
+                totalValue: ingredient.quantity * ingredient.unitPrice,
+                supplier: ingredient.supplier,
+                performedByName: user?.name || 'Demo Staff',
+                createdAt: new Date().toISOString()
+              });
+            }
+            return data;
+          });
+          setIngredients(demoData.ingredients);
+          setNewIngredient(emptyNewIngredient);
+          setPurchase(emptyPurchase);
+          toast.success(`${newIngredient.name.trim()} added to demo stock`);
+          return;
+        }
         const response = await ingredientService.create({
           name: newIngredient.name.trim(),
           unit: newIngredient.unit,
@@ -321,6 +479,36 @@ const StockTab = ({ readOnly = false }) => {
 
     try {
       setSubmitting(true);
+      if (demoMode) {
+        const demoData = updateDemoSupplyChainData((data) => {
+          const ingredient = data.ingredients.find((item) => item._id === purchase.ingredientId);
+          if (!ingredient) return data;
+          const oldQuantity = Number(ingredient.quantity) || 0;
+          const nextQuantity = oldQuantity + quantity;
+          ingredient.unitPrice = nextQuantity > 0
+            ? ((oldQuantity * Number(ingredient.unitPrice || 0)) + (quantity * unitCost)) / nextQuantity
+            : unitCost;
+          ingredient.quantity = nextQuantity;
+          ingredient.updatedAt = new Date().toISOString();
+          data.movementReport.stockIn.unshift({
+            _id: createDemoId('stock-in'),
+            ingredientId: ingredient._id,
+            ingredientName: ingredient.name,
+            quantity,
+            unit: ingredient.unit,
+            unitCost,
+            totalValue: quantity * unitCost,
+            supplier: user?.name || 'Demo Staff',
+            performedByName: user?.name || 'Demo Staff',
+            createdAt: new Date().toISOString()
+          });
+          return data;
+        });
+        setIngredients(demoData.ingredients);
+        setPurchase((current) => ({ ...emptyPurchase, ingredientId: current.ingredientId }));
+        toast.success('Demo stock-in recorded locally');
+        return;
+      }
       const response = await ingredientService.recordPurchase(purchase.ingredientId, {
         quantity,
         unitCost,
@@ -357,6 +545,35 @@ const StockTab = ({ readOnly = false }) => {
 
     try {
       setSubmitting(true);
+      if (demoMode) {
+        const demoData = updateDemoSupplyChainData((data) => {
+          const ingredient = data.ingredients.find((item) => item._id === withdrawal.ingredientId);
+          if (!ingredient) return data;
+          ingredient.quantity = Number(ingredient.quantity) - quantity;
+          ingredient.updatedAt = new Date().toISOString();
+          const movement = {
+            _id: createDemoId('stock-out'),
+            ingredientId: ingredient._id,
+            ingredientName: ingredient.name,
+            quantity,
+            unit: ingredient.unit,
+            reason: withdrawal.reason,
+            note: withdrawal.note,
+            totalValue: quantity * Number(ingredient.unitPrice || 0),
+            remainingAfter: ingredient.quantity,
+            performedByName: user?.name || 'Demo Staff',
+            createdAt: new Date().toISOString()
+          };
+          data.withdrawals.unshift(movement);
+          data.movementReport.stockOut.unshift(movement);
+          return data;
+        });
+        setIngredients(demoData.ingredients);
+        setWithdrawals(demoData.withdrawals);
+        setWithdrawal((current) => ({ ...emptyWithdrawal, ingredientId: current.ingredientId }));
+        toast.success('Demo stock-out recorded locally');
+        return;
+      }
       const response = await ingredientService.withdraw({
         ingredientId: withdrawal.ingredientId,
         quantity,
@@ -397,6 +614,21 @@ const StockTab = ({ readOnly = false }) => {
     }
     try {
       setSavingId(item._id);
+      if (demoMode) {
+        const demoData = updateDemoSupplyChainData((data) => {
+          data.ingredients = data.ingredients.map((entry) => (
+            entry._id === item._id
+              ? { ...entry, name, unit: item.unit, quantity, unitPrice, reorderLevel, updatedAt: new Date().toISOString() }
+              : entry
+          ));
+          return data;
+        });
+        setIngredients(demoData.ingredients);
+        setEditingStockId(null);
+        setEditingStockOriginal(null);
+        toast.success(`${name} updated in demo data`);
+        return;
+      }
       const response = await ingredientService.update(item._id, {
         name,
         unit: item.unit,
@@ -450,6 +682,15 @@ const StockTab = ({ readOnly = false }) => {
 
     try {
       setSavingId(item._id);
+      if (demoMode) {
+        const demoData = updateDemoSupplyChainData((data) => {
+          data.ingredients = data.ingredients.filter((entry) => entry._id !== item._id);
+          return data;
+        });
+        setIngredients(demoData.ingredients);
+        toast.success(`${item.name} removed from demo data`);
+        return;
+      }
       await ingredientService.delete(item._id, reason.trim());
       setIngredients((current) => current.filter((entry) => entry._id !== item._id));
       toast.success(`${item.name} deleted`);
@@ -460,59 +701,161 @@ const StockTab = ({ readOnly = false }) => {
     }
   };
 
-  if (loading) {
-    return <div className="stock-tab stock-loading">Loading stock...</div>;
-  }
+  const stockHeader = (
+    <div className="stock-header">
+      <div>
+        <p className="stock-eyebrow">Supply chain</p>
+        <h1>Inventory &amp; Finance</h1>
+        <p>{readOnly
+          ? 'Review stock, expenses, purchasing, and financial reports.'
+          : 'Manage stock, purchasing, expenses, and financial records in one place.'}</p>
+      </div>
+      <div className="stock-header-actions">
+        {demoMode ? (
+          <>
+            <button className="stock-refresh" onClick={resetDemo} type="button" disabled={loading}>Reset demo data</button>
+            {!lockDemoMode && (
+              <button className="stock-refresh" onClick={exitDemo} type="button">Exit demo mode</button>
+            )}
+          </>
+        ) : !readOnly && (
+          <button className="stock-refresh" onClick={startDemo} type="button" disabled={loading}>Try demo data</button>
+        )}
+        <button className="stock-refresh" onClick={() => loadData(false)} type="button" disabled={loading}>Refresh</button>
+        <button className="stock-report-open" onClick={() => { setActiveView('report'); setActiveSubTab('manage'); }} type="button">
+          View stock report
+        </button>
+      </div>
+
+      <div className="stock-sub-nav">
+        <button
+          className={activeSubTab === 'manage' ? 'stock-sub-tab active' : 'stock-sub-tab'}
+          onClick={() => { setActiveSubTab('manage'); setActiveView('manage'); }}
+          type="button"
+        >
+          🔄 Stock In / Out
+        </button>
+        <button
+          className={activeSubTab === 'recipes' ? 'stock-sub-tab active' : 'stock-sub-tab'}
+          onClick={() => setActiveSubTab('recipes')}
+          type="button"
+        >
+          🧾 Recipes
+        </button>
+        <button
+          className={activeSubTab === 'purchase-orders' ? 'stock-sub-tab active' : 'stock-sub-tab'}
+          onClick={() => setActiveSubTab('purchase-orders')}
+          type="button"
+        >
+          📋 Purchase Orders
+        </button>
+        <button
+          className={activeSubTab === 'inventory' ? 'stock-sub-tab active' : 'stock-sub-tab'}
+          onClick={() => setActiveSubTab('inventory')}
+          type="button"
+        >
+          ♻️ Waste & Adjustments
+        </button>
+        <button
+          className={activeSubTab === 'financials' ? 'stock-sub-tab active' : 'stock-sub-tab'}
+          onClick={() => setActiveSubTab('financials')}
+          type="button"
+        >
+          💰 Financials
+        </button>
+        <button
+          className={activeSubTab === 'expenses' ? 'stock-sub-tab active' : 'stock-sub-tab'}
+          onClick={() => setActiveSubTab('expenses')}
+          type="button"
+        >
+          🧾 Expenses
+        </button>
+        <button
+          className={activeSubTab === 'tax' ? 'stock-sub-tab active' : 'stock-sub-tab'}
+          onClick={() => setActiveSubTab('tax')}
+          type="button"
+        >
+          🧾 Tax
+        </button>
+      </div>
+    </div>
+  );
 
   // Sub-tab views: Recipes, Purchase Orders, Waste & Adjustments, Financials, Tax
   if (activeSubTab === 'recipes') {
     return (
       <>
-        <button className="stock-refresh stock-sub-back" onClick={() => setActiveSubTab('manage')} type="button">
-          ← Back to Stock In / Out
+        {demoNotice}
+        <button className="stock-refresh stock-sub-back" onClick={backToStock} type="button">
+          ← Back to Inventory & Finance
         </button>
-        <RecipeTab readOnly={readOnly} />
+        <RecipeTab key={`recipes-${demoVersion}`} readOnly={readOnly} demoMode={demoMode} />
       </>
     );
   }
   if (activeSubTab === 'purchase-orders') {
     return (
       <>
-        <button className="stock-refresh stock-sub-back" onClick={() => setActiveSubTab('manage')} type="button">
-          ← Back to Stock In / Out
+        {demoNotice}
+        <button className="stock-refresh stock-sub-back" onClick={backToStock} type="button">
+          ← Back to Inventory & Finance
         </button>
-        <PurchaseOrderTab readOnly={readOnly} />
+        <PurchaseOrderTab key={`purchase-orders-${demoVersion}`} readOnly={readOnly} demoMode={demoMode} />
       </>
     );
   }
   if (activeSubTab === 'inventory') {
     return (
       <>
-        <button className="stock-refresh stock-sub-back" onClick={() => setActiveSubTab('manage')} type="button">
-          ← Back to Stock In / Out
+        {demoNotice}
+        <button className="stock-refresh stock-sub-back" onClick={backToStock} type="button">
+          ← Back to Inventory & Finance
         </button>
-        <InventoryTab readOnly={readOnly} />
+        <InventoryTab key={`inventory-${demoVersion}`} readOnly={readOnly} demoMode={demoMode} />
       </>
     );
   }
   if (activeSubTab === 'financials') {
     return (
       <>
-        <button className="stock-refresh stock-sub-back" onClick={() => setActiveSubTab('manage')} type="button">
-          ← Back to Stock In / Out
+        {demoNotice}
+        <button className="stock-refresh stock-sub-back" onClick={backToStock} type="button">
+          ← Back to Inventory & Finance
         </button>
-        <FinancialTab readOnly={readOnly} />
+        <FinancialTab key={`financials-${demoVersion}`} readOnly={readOnly} demoMode={demoMode} />
+      </>
+    );
+  }
+  if (activeSubTab === 'expenses') {
+    return (
+      <>
+        {demoNotice}
+        <button className="stock-refresh stock-sub-back" onClick={backToStock} type="button">
+          ← Back to Inventory & Finance
+        </button>
+        <ExpenseTab key={`expenses-${demoVersion}`} readOnly={readOnly} demoMode={demoMode} />
       </>
     );
   }
   if (activeSubTab === 'tax') {
     return (
       <>
-        <button className="stock-refresh stock-sub-back" onClick={() => setActiveSubTab('manage')} type="button">
-          ← Back to Stock In / Out
+        {demoNotice}
+        <button className="stock-refresh stock-sub-back" onClick={backToStock} type="button">
+          ← Back to Inventory & Finance
         </button>
-        <TaxTab readOnly={readOnly} />
+        <TaxTab key={`tax-${demoVersion}`} readOnly={readOnly} demoMode={demoMode} />
       </>
+    );
+  }
+
+  if (loading) {
+    return (
+      <section className="stock-tab" aria-busy="true">
+        {demoNotice}
+        {stockHeader}
+        <div className="stock-loading" role="status">Loading stock data...</div>
+      </section>
     );
   }
 
@@ -527,6 +870,7 @@ const StockTab = ({ readOnly = false }) => {
 
     return (
       <section className="stock-tab stock-report-page">
+        {demoNotice}
         <div className="stock-header">
           <div>
             <p className="stock-eyebrow">Supply chain analytics</p>
@@ -786,66 +1130,8 @@ const StockTab = ({ readOnly = false }) => {
 
   return (
     <section className="stock-tab">
-      <div className="stock-header">
-        <div>
-          <p className="stock-eyebrow">Supply chain</p>
-          <h1>Stock in and stock out</h1>
-          <p>{readOnly
-            ? 'Review available stock, recent movements, and stock reports.'
-            : 'Add ingredients, record deliveries going into stock, and take out what is used for cooking or waste.'}</p>
-        </div>
-        <div className="stock-header-actions">
-          <button className="stock-refresh" onClick={() => loadData(false)} type="button">Refresh</button>
-          <button className="stock-report-open" onClick={() => { setActiveView('report'); setActiveSubTab('manage'); }} type="button">
-            View stock report
-          </button>
-        </div>
-
-        <div className="stock-sub-nav">
-          <button
-            className={activeSubTab === 'manage' ? 'stock-sub-tab active' : 'stock-sub-tab'}
-            onClick={() => { setActiveSubTab('manage'); setActiveView('manage'); }}
-            type="button"
-          >
-            🔄 Stock In / Out
-          </button>
-          <button
-            className={activeSubTab === 'recipes' ? 'stock-sub-tab active' : 'stock-sub-tab'}
-            onClick={() => setActiveSubTab('recipes')}
-            type="button"
-          >
-            🧾 Recipes
-          </button>
-          <button
-            className={activeSubTab === 'purchase-orders' ? 'stock-sub-tab active' : 'stock-sub-tab'}
-            onClick={() => setActiveSubTab('purchase-orders')}
-            type="button"
-          >
-            📋 Purchase Orders
-          </button>
-          <button
-            className={activeSubTab === 'inventory' ? 'stock-sub-tab active' : 'stock-sub-tab'}
-            onClick={() => setActiveSubTab('inventory')}
-            type="button"
-          >
-            ♻️ Waste & Adjustments
-          </button>
-          <button
-            className={activeSubTab === 'financials' ? 'stock-sub-tab active' : 'stock-sub-tab'}
-            onClick={() => setActiveSubTab('financials')}
-            type="button"
-          >
-            💰 Financials
-          </button>
-          <button
-            className={activeSubTab === 'tax' ? 'stock-sub-tab active' : 'stock-sub-tab'}
-            onClick={() => setActiveSubTab('tax')}
-            type="button"
-          >
-            🧾 Tax
-          </button>
-        </div>
-      </div>
+      {demoNotice}
+      {stockHeader}
 
       <div className="stock-stats">
         <div><span>Ingredients</span><strong>{stats.total}</strong></div>

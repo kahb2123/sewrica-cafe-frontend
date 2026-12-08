@@ -431,7 +431,7 @@ const StaffDashboard = () => {
       tabs.push({ id: 'kitchen', label: t('Kitchen Display'), icon: '🍳' });
     }
     if (canReadPage('adminIngredients')) {
-      tabs.push({ id: 'stock', label: t('Stock In/Out'), icon: '🔄' });
+      tabs.push({ id: 'stock', label: t('Inventory & Finance'), icon: '🔄' });
     }
     if (canReadPage('adminExpenses')) {
       tabs.push({ id: 'expenses', label: t('Expenses'), icon: '💸' });

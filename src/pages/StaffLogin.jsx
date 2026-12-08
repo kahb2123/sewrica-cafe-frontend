@@ -132,6 +132,8 @@ const StaffLogin = () => {
             <a href="/">← {t('Back to Customer Site')}</a>
             <span className="separator">|</span>
             <a href="/login">{t('Customer Login')}</a>
+            <span className="separator">|</span>
+            <a href="/supply-chain-demo">View Supply Chain Demo</a>
           </div>
         </div>
       </div>

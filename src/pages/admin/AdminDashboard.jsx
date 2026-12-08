@@ -19,7 +19,6 @@ import StaffTab from './tabs/StaffTab';
 import MenuTab from './tabs/MenuTab';
 import MaterialTab from './tabs/MaterialTab';
 import StockTab from './tabs/StockTab';
-import ExpenseTab from './tabs/ExpenseTab';
 import ReportsTab from './tabs/ReportsTab';
 import UsersTab from './tabs/UsersTab';
 import LotteryTab from './tabs/LotteryTab';
@@ -35,7 +34,6 @@ const ADMIN_TAB_IDS = new Set([
   'menu',
   'materials',
   'stock',
-  'expenses',
   'reports',
   'users',
   'lottery',
@@ -204,8 +202,6 @@ const renderContent = () => {
         return <MaterialTab />;
       case 'stock':
         return <StockTab />;
-      case 'expenses':
-        return <ExpenseTab />;
       case 'reports':
         return <ReportsTab />;
       case 'users':

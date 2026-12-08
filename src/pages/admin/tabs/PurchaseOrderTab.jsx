@@ -7,6 +7,11 @@ import {
   ingredientService,
   uomService
 } from '../../../services/api';
+import {
+  createDemoId,
+  getDemoSupplyChainData,
+  updateDemoSupplyChainData
+} from '../../../services/supplyChainDemo';
 import './StockTab.css';
 
 const currency = new Intl.NumberFormat('en-ET', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -27,7 +32,7 @@ const STATUS_LABELS = {
 };
 const PAYMENT_LABELS = { pending: 'Pending', partial: 'Partial', paid: 'Paid' };
 
-const PurchaseOrderTab = ({ readOnly = false }) => {
+const PurchaseOrderTab = ({ readOnly = false, demoMode = false }) => {
   const { user } = useAuth();
   const [purchaseOrders, setPurchaseOrders] = useState([]);
   const [suppliers, setSuppliers] = useState([]);
@@ -43,6 +48,15 @@ const PurchaseOrderTab = ({ readOnly = false }) => {
   const loadData = useCallback(async () => {
     try {
       setLoading(true);
+      if (demoMode) {
+        const demoData = getDemoSupplyChainData();
+        setPurchaseOrders(demoData.purchaseOrders);
+        setSuppliers(demoData.suppliers);
+        setIngredients(demoData.ingredients);
+        setUoms(demoData.uoms);
+        setLoading(false);
+        return;
+      }
       const [poRes, supplierRes, ingredientRes, uomRes] = await Promise.all([
         purchaseOrderService.getAll(),
         supplierService.getAll(),
@@ -58,7 +72,7 @@ const PurchaseOrderTab = ({ readOnly = false }) => {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [demoMode]);
 
   useEffect(() => { loadData(); }, [loadData]);
 
@@ -119,6 +133,36 @@ const PurchaseOrderTab = ({ readOnly = false }) => {
 
     try {
       setSubmitting(true);
+      if (demoMode) {
+        const demoData = updateDemoSupplyChainData((data) => {
+          const supplier = data.suppliers.find((item) => item._id === newPO.supplier);
+          const order = {
+            _id: createDemoId('po'),
+            purchaseOrderNumber: `DEMO-PO-${String(data.purchaseOrders.length + 1).padStart(3, '0')}`,
+            supplier: newPO.supplier,
+            supplierName: supplier?.name || 'Demo supplier',
+            status: 'draft',
+            paymentStatus: 'pending',
+            totalAmount: poItems.reduce((sum, item) => sum + item.orderedQuantity * item.unitCost, 0),
+            orderDate: new Date().toISOString(),
+            expectedDeliveryDate: newPO.expectedDeliveryDate,
+            invoiceNumber: newPO.invoiceNumber,
+            notes: newPO.notes,
+            items: poItems.map((item) => ({
+              ...item,
+              _id: createDemoId('po-item'),
+              receivedQuantity: 0
+            }))
+          };
+          data.purchaseOrders.unshift(order);
+          return data;
+        });
+        setPurchaseOrders(demoData.purchaseOrders);
+        setNewPO({ supplier: '', items: [], invoiceNumber: '', expectedDeliveryDate: '', notes: '' });
+        setActiveView('list');
+        toast.success('Demo purchase order created locally');
+        return;
+      }
       const response = await purchaseOrderService.create({
         supplier: newPO.supplier,
         items: poItems,
@@ -155,6 +199,40 @@ const PurchaseOrderTab = ({ readOnly = false }) => {
 
     try {
       setSubmitting(true);
+      if (demoMode) {
+        const demoData = updateDemoSupplyChainData((data) => {
+          const order = data.purchaseOrders.find((item) => item._id === id);
+          if (!order) return data;
+          order.items.forEach((item) => {
+            const quantity = Number(item.orderedQuantity) - Number(item.receivedQuantity || 0);
+            if (quantity <= 0) return;
+            const ingredient = data.ingredients.find((entry) => entry._id === item.ingredient);
+            if (!ingredient) return;
+            ingredient.quantity = Number(ingredient.quantity) + quantity;
+            ingredient.unitPrice = Number(item.unitCost) || ingredient.unitPrice;
+            ingredient.updatedAt = new Date().toISOString();
+            item.receivedQuantity = Number(item.orderedQuantity);
+            data.movementReport.stockIn.unshift({
+              _id: createDemoId('stock-in'),
+              ingredientId: ingredient._id,
+              ingredientName: ingredient.name,
+              quantity,
+              unit: ingredient.unit,
+              unitCost: Number(item.unitCost) || 0,
+              totalValue: quantity * (Number(item.unitCost) || 0),
+              supplier: order.supplierName,
+              performedByName: user?.name || 'Demo Staff',
+              createdAt: new Date().toISOString()
+            });
+          });
+          order.status = 'received';
+          return data;
+        });
+        setPurchaseOrders(demoData.purchaseOrders);
+        setIngredients(demoData.ingredients);
+        toast.success('Demo purchase order received locally');
+        return;
+      }
       await purchaseOrderService.receive(id, { receivedItems, receivedByName: user?.name || '' });
       setPurchaseOrders(current => current.map(p =>
         p._id === id ? { ...p, status: 'received' } : p
@@ -172,6 +250,17 @@ const PurchaseOrderTab = ({ readOnly = false }) => {
     if (readOnly) return;
     if (!window.confirm('Cancel this purchase order?')) return;
     try {
+      if (demoMode) {
+        const demoData = updateDemoSupplyChainData((data) => {
+          data.purchaseOrders = data.purchaseOrders.map((order) => (
+            order._id === id ? { ...order, status: 'cancelled' } : order
+          ));
+          return data;
+        });
+        setPurchaseOrders(demoData.purchaseOrders);
+        toast.success('Demo purchase order cancelled locally');
+        return;
+      }
       await purchaseOrderService.cancel(id);
       setPurchaseOrders(current => current.map(p =>
         p._id === id ? { ...p, status: 'cancelled' } : p

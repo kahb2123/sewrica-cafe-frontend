@@ -26,6 +26,7 @@ import Contact from './pages/Contact';
 import Admin from './pages/admin/AdminDashboard';
 import StaffDashboard from './pages/StaffDashboard';
 import SupplyChainDashboard from './pages/SupplyChainDashboard';
+import SupplyChainDemo from './pages/SupplyChainDemo';
 import StaffLogin from './pages/StaffLogin';
 import { useLanguage } from './context/useLanguage';
 import { StripeProvider } from './context/StripeContext';
@@ -80,6 +81,8 @@ function App() {
                 <Route path="/staff-login" element={<StaffLogin />} />
                 <Route path="/staff/login" element={<StaffLogin />} />
                 
+                <Route path="/supply-chain-demo" element={<SupplyChainDemo />} />
+
                 {/* Protected Routes */}
                 <Route path="/profile" element={
                   <PrivateRoute>

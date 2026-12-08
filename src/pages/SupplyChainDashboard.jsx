@@ -26,7 +26,7 @@ const SupplyChainDashboard = () => {
       </div>
       <nav aria-label={t('Staff sections')} style={{ display: 'flex', gap: 8, padding: 16, background: '#f8f9fa' }}>
         <button type="button" onClick={() => setActiveTab('stock')} aria-pressed={activeTab === 'stock'}>
-          {t('Stock In/Out')}
+          {t('Inventory & Finance')}
         </button>
         <button type="button" onClick={() => setActiveTab('profile')} aria-pressed={activeTab === 'profile'}>
           {t('My Profile')}

@@ -131,6 +131,7 @@ const translations = {
   'My Tasks': { am: 'ተግባሮቼ', om: 'Hojiiwwan koo' },
   'Kitchen Display': { am: 'የወጥ ቤት ማሳያ', om: 'Agarsiisa mana nyaataa' },
   'Stock In/Out': { am: 'የእቃ ግቢ / ወጪ', om: 'Galchuu / baasuu kuusaa' },
+  'Inventory & Finance': { am: 'እቃ እና ፋይናንስ', om: 'Kuusaa fi Faayinaansii' },
   'Expenses': { am: 'ወጪዎች', om: 'Baasiilee' },
   'Reports': { am: 'ሪፖርቶች', om: 'Gabaasawwan' },
   'Welcome': { am: 'እንኳን ደህና መጡ', om: 'Baga nagaan dhuftan' },

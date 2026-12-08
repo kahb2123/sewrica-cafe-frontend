@@ -1,6 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
 import { taxService } from '../../../services/api';
+import {
+  createDemoId,
+  getDemoSupplyChainData,
+  updateDemoSupplyChainData
+} from '../../../services/supplyChainDemo';
 import './ExpenseTab.css';
 
 const CURRENCY = new Intl.NumberFormat('en-ET', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -11,10 +16,10 @@ const formatDate = (value) => {
   return d.toLocaleDateString();
 };
 
-const TaxTab = ({ readOnly = false }) => {
+const TaxTab = ({ readOnly = false, demoMode = false }) => {
   const [settings, setSettings] = useState(null);
   const [periods, setPeriods] = useState([]);
-  const [transactions] = useState([]);
+  const [transactions, setTransactions] = useState([]);
   const [taxSummary, setTaxSummary] = useState(null);
   const [loading, setLoading] = useState(true);
   const [selectedPeriod, setSelectedPeriod] = useState(null);
@@ -28,6 +33,27 @@ const TaxTab = ({ readOnly = false }) => {
   const loadData = useCallback(async () => {
     try {
       setLoading(true);
+      if (demoMode) {
+        const demoData = getDemoSupplyChainData();
+        setSettings(demoData.taxSettings);
+        setPeriods(demoData.taxPeriods);
+        setTransactions(demoData.taxTransactions);
+        setSelectedPeriod((current) => current || demoData.taxPeriods[0]?._id || null);
+        setSettingsForm({
+          businessName: demoData.taxSettings.businessName,
+          tin: demoData.taxSettings.tin,
+          vatRegistrationStatus: demoData.taxSettings.vatRegistrationStatus,
+          vatRegistrationNumber: demoData.taxSettings.vatRegistrationNumber,
+          vatRate: String(demoData.taxSettings.vatRate),
+          taxPeriod: demoData.taxSettings.taxPeriod,
+          taxpayerCategory: demoData.taxSettings.taxpayerCategory,
+          priceIncludesTax: demoData.taxSettings.priceIncludesTax,
+          withholdingTaxRate: String(demoData.taxSettings.withholdingTaxRate),
+          notes: demoData.taxSettings.notes
+        });
+        setLoading(false);
+        return;
+      }
       const [settingsRes, periodsRes] = await Promise.all([
         taxService.getSettings().catch(() => ({ data: null })),
         taxService.getPeriods()
@@ -53,18 +79,23 @@ const TaxTab = ({ readOnly = false }) => {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [demoMode]);
 
   useEffect(() => { loadData(); }, [loadData]);
 
   const loadPeriodSummary = useCallback(async (periodId) => {
     try {
+      if (demoMode) {
+        const demoData = getDemoSupplyChainData();
+        setTaxSummary(periodId ? demoData.taxSummary : null);
+        return;
+      }
       const res = await taxService.getSummary(periodId);
       setTaxSummary(res.data || null);
     } catch (error) {
       toast.error(error.message || 'Failed to load tax summary');
     }
-  }, []);
+  }, [demoMode]);
 
   useEffect(() => {
     if (selectedPeriod) loadPeriodSummary(selectedPeriod);
@@ -75,6 +106,19 @@ const TaxTab = ({ readOnly = false }) => {
     if (readOnly) return;
     try {
       setSavingSettings(true);
+      if (demoMode) {
+        const demoData = updateDemoSupplyChainData((data) => {
+          data.taxSettings = {
+            ...settingsForm,
+            vatRate: Number(settingsForm.vatRate),
+            withholdingTaxRate: Number(settingsForm.withholdingTaxRate)
+          };
+          return data;
+        });
+        setSettings(demoData.taxSettings);
+        toast.success('Demo tax settings updated locally');
+        return;
+      }
       await taxService.saveSettings({
         businessName: settingsForm.businessName,
         tin: settingsForm.tin,
@@ -105,6 +149,22 @@ const TaxTab = ({ readOnly = false }) => {
     const endDate = window.prompt('End date (YYYY-MM-DD):');
     if (!startDate || !endDate) return;
     try {
+      if (demoMode) {
+        const newPeriod = {
+          _id: createDemoId('tax-period'),
+          periodKey,
+          status: 'open',
+          startDate,
+          endDate
+        };
+        const demoData = updateDemoSupplyChainData((data) => {
+          data.taxPeriods.unshift(newPeriod);
+          return data;
+        });
+        setPeriods(demoData.taxPeriods);
+        toast.success('Demo tax period created locally');
+        return;
+      }
       await taxService.createPeriod({ periodKey, periodType: 'monthly', startDate, endDate });
       toast.success('Tax period created');
       loadData();

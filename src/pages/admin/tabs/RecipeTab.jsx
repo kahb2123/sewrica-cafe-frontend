@@ -7,6 +7,11 @@ import {
   uomService,
   menuService
 } from '../../../services/api';
+import {
+  createDemoId,
+  getDemoSupplyChainData,
+  updateDemoSupplyChainData
+} from '../../../services/supplyChainDemo';
 import './StockTab.css';
 
 const currency = new Intl.NumberFormat('en-ET', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -39,7 +44,7 @@ const findUnitForIngredient = (ingredientUnit, units) => {
   );
 };
 
-const RecipeTab = ({ readOnly = false }) => {
+const RecipeTab = ({ readOnly = false, demoMode = false }) => {
   const { user } = useAuth();
   const [recipes, setRecipes] = useState([]);
   const [ingredients, setIngredients] = useState([]);
@@ -58,6 +63,15 @@ const RecipeTab = ({ readOnly = false }) => {
   const loadData = useCallback(async () => {
     try {
       setLoading(true);
+      if (demoMode) {
+        const demoData = getDemoSupplyChainData();
+        setRecipes(demoData.recipes);
+        setIngredients(demoData.ingredients);
+        setUoms(demoData.uoms);
+        setMenuItems(demoData.menuItems);
+        setLoading(false);
+        return;
+      }
       const [recipeRes, ingredientRes, uomRes, menuRes] = await Promise.all([
         recipeService.getAll(),
         ingredientService.getAll(),
@@ -73,7 +87,7 @@ const RecipeTab = ({ readOnly = false }) => {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [demoMode]);
 
   useEffect(() => { loadData(); }, [loadData]);
 
@@ -145,6 +159,23 @@ const RecipeTab = ({ readOnly = false }) => {
 
     setAddingUnitRow(index);
     try {
+      if (demoMode) {
+        const existingUnit = findUnitForIngredient(ingredient.unit, uoms);
+        if (existingUnit) {
+          updateRecipeItemField(index, 'unit', existingUnit._id);
+          toast.success(`${existingUnit.name} selected from demo units`);
+          return;
+        }
+        const demoUnit = { _id: createDemoId('uom'), ...definition };
+        const demoData = updateDemoSupplyChainData((data) => {
+          data.uoms.push(demoUnit);
+          return data;
+        });
+        setUoms(demoData.uoms);
+        updateRecipeItemField(index, 'unit', demoUnit._id);
+        toast.success(`${demoUnit.name} added to demo units`);
+        return;
+      }
       const response = await uomService.create({ ...definition, isSystem: true });
       if (!response.data?._id) {
         throw new Error('The unit was created but the server did not return its details');
@@ -225,24 +256,58 @@ const RecipeTab = ({ readOnly = false }) => {
         changeReason: 'Recipe updated',
         updatedByName: user?.name || ''
       };
-      const response = editingRecipeId
-        ? await recipeService.update(editingRecipeId, recipeData)
-        : await recipeService.create({
-          ...recipeData,
-          menuItem: newRecipe.menuItem,
-          createdByName: user?.name || ''
+      let savedRecipe;
+      if (demoMode) {
+        const demoData = updateDemoSupplyChainData((data) => {
+          const menuItem = data.menuItems.find((item) => item._id === newRecipe.menuItem);
+          const recipeCost = recipeItems.reduce((sum, item) => {
+            const ingredient = data.ingredients.find((entry) => entry._id === item.ingredient);
+            return sum + (Number(ingredient?.unitPrice) || 0) * item.quantity;
+          }, 0);
+          const sellingPrice = Number(menuItem?.price) || 0;
+          const nextRecipe = {
+            _id: editingRecipeId || createDemoId('recipe'),
+            ...recipeData,
+            menuItem: newRecipe.menuItem,
+            menuItemName: menuItem?.name || 'Demo menu item',
+            menuItemSellingPrice: sellingPrice,
+            isActive: true,
+            latestVersion: {
+              totalRecipeCost: recipeCost,
+              foodCostPercent: sellingPrice ? Number(((recipeCost / sellingPrice) * 100).toFixed(1)) : 0,
+              grossProfitMarginPercent: sellingPrice ? Number((((sellingPrice - recipeCost) / sellingPrice) * 100).toFixed(1)) : 0,
+              costingIssues: []
+            }
+          };
+          data.recipes = editingRecipeId
+            ? data.recipes.map((recipe) => recipe._id === editingRecipeId ? nextRecipe : recipe)
+            : [nextRecipe, ...data.recipes];
+          return data;
         });
+        savedRecipe = demoData.recipes.find((recipe) => recipe._id === (editingRecipeId || demoData.recipes[0]._id));
+      } else {
+        const response = editingRecipeId
+          ? await recipeService.update(editingRecipeId, recipeData)
+          : await recipeService.create({
+            ...recipeData,
+            menuItem: newRecipe.menuItem,
+            createdByName: user?.name || ''
+          });
+        savedRecipe = response.data;
+      }
       setRecipes(current => editingRecipeId
-        ? current.map(recipe => recipe._id === editingRecipeId ? response.data : recipe)
-        : [response.data, ...current]);
+        ? current.map(recipe => recipe._id === editingRecipeId ? savedRecipe : recipe)
+        : [savedRecipe, ...current]);
       setNewRecipe({
         menuItem: '', category: 'other', prepTime: '', preparationYield: '1',
         portionSize: '1 portion', instructions: '', items: []
       });
       setEditingRecipeId(null);
       setActiveView('list');
-      toast.success(editingRecipeId ? 'Recipe updated' : 'Recipe created');
-      loadData();
+      toast.success(demoMode
+        ? 'Demo recipe saved locally'
+        : editingRecipeId ? 'Recipe updated' : 'Recipe created');
+      if (!demoMode) loadData();
     } catch (error) {
       toast.error(error.message || 'Failed to create recipe');
     } finally {
@@ -253,6 +318,17 @@ const RecipeTab = ({ readOnly = false }) => {
   const toggleArchive = async (id, isActive) => {
     if (readOnly) return;
     try {
+      if (demoMode) {
+        const demoData = updateDemoSupplyChainData((data) => {
+          data.recipes = data.recipes.map((recipe) => (
+            recipe._id === id ? { ...recipe, isActive: !isActive } : recipe
+          ));
+          return data;
+        });
+        setRecipes(demoData.recipes);
+        toast.success(`Demo recipe ${!isActive ? 'archived' : 'restored'} locally`);
+        return;
+      }
       await recipeService.toggleArchive(id, !isActive);
       setRecipes(current => current.map(r =>
         r._id === id ? { ...r, isActive: !isActive } : r

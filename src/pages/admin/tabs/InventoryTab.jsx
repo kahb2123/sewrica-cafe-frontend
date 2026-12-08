@@ -5,6 +5,7 @@ import {
   ingredientService,
   stockAdjustmentService
 } from '../../../services/api';
+import { getDemoSupplyChainData } from '../../../services/supplyChainDemo';
 import './StockTab.css';
 
 const currency = new Intl.NumberFormat('en-ET', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -27,7 +28,7 @@ const REASON_LABELS = {
 const ADJUST_TYPE_LABELS = { increase: 'Stock in', decrease: 'Stock out' };
 const ADJUST_REASON_LABELS = { physical_count: 'Physical count', correction: 'Correction', found: 'Found', other: 'Other' };
 
-const InventoryTab = () => {
+const InventoryTab = ({ demoMode = false }) => {
   const [wasteRecords, setWasteRecords] = useState([]);
   const [stockAdjustments, setStockAdjustments] = useState([]);
   const [ingredients, setIngredients] = useState([]);
@@ -37,6 +38,14 @@ const InventoryTab = () => {
   const loadData = useCallback(async () => {
     try {
       setLoading(true);
+      if (demoMode) {
+        const demoData = getDemoSupplyChainData();
+        setWasteRecords(demoData.wasteRecords);
+        setStockAdjustments(demoData.stockAdjustments);
+        setIngredients(demoData.ingredients);
+        setLoading(false);
+        return;
+      }
       const [wasteRes, adjustRes, ingredientRes] = await Promise.all([
         wasteRecordService.getAll(),
         stockAdjustmentService.getAll(),
@@ -50,7 +59,7 @@ const InventoryTab = () => {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [demoMode]);
 
   useEffect(() => { loadData(); }, [loadData]);
 

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
 import { financialService } from '../../../services/api';
+import { getDemoSupplyChainData, updateDemoSupplyChainData } from '../../../services/supplyChainDemo';
 import './ExpenseTab.css';
 
 const CURRENCY = new Intl.NumberFormat('en-ET', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -23,7 +24,7 @@ const formatDate = (value) => {
   return d.toLocaleDateString();
 };
 
-const FinancialTab = ({ readOnly = false }) => {
+const FinancialTab = ({ readOnly = false, demoMode = false }) => {
   const [transactions, setTransactions] = useState([]);
   const [summary, setSummary] = useState({ byType: [], totals: { totalAmount: 0, count: 0 } });
   const [loading, setLoading] = useState(true);
@@ -34,6 +35,20 @@ const FinancialTab = ({ readOnly = false }) => {
   const loadData = useCallback(async (showLoading = true) => {
     try {
       if (showLoading) setLoading(true);
+      if (demoMode) {
+        const demoData = getDemoSupplyChainData();
+        const filtered = demoData.transactions.filter((transaction) => (
+          (!filters.type || transaction.type === filters.type)
+          && (!filters.category || transaction.category === filters.category)
+          && (!filters.start || transaction.date.slice(0, 10) >= filters.start)
+          && (!filters.end || transaction.date.slice(0, 10) <= filters.end)
+        ));
+        setTransactions(filtered.slice((page - 1) * 20, page * 20));
+        setTotalItems(filtered.length);
+        setSummary(demoData.financialSummary);
+        setLoading(false);
+        return;
+      }
       const [txRes, summaryRes] = await Promise.all([
         financialService.getAll({ ...filters, page, limit: 20 }),
         financialService.getSummary({ start: filters.start, end: filters.end })
@@ -52,7 +67,7 @@ const FinancialTab = ({ readOnly = false }) => {
     } finally {
       if (showLoading) setLoading(false);
     }
-  }, [filters, page]);
+  }, [demoMode, filters, page]);
 
   useEffect(() => { loadData(); }, [loadData]);
 
@@ -68,6 +83,42 @@ const FinancialTab = ({ readOnly = false }) => {
   const purchaseTotal = (byTypeMap.purchase && byTypeMap.purchase.total) || 0;
   const grossProfit = salesTotal - cogsTotal;
   const netProfit = grossProfit - expenseTotal - purchaseTotal;
+
+  const reverseTransaction = async (transaction) => {
+    if (!window.confirm('Reverse this transaction?')) return;
+    if (demoMode) {
+      const demoData = updateDemoSupplyChainData((data) => {
+        data.transactions = data.transactions.map((item) => (
+          item._id === transaction._id ? { ...item, isReversed: true } : item
+        ));
+        const activeTransactions = data.transactions.filter((item) => !item.isReversed);
+        data.financialSummary.byType = [...new Set(activeTransactions.map((item) => item.type))].map((type) => {
+          const rows = activeTransactions.filter((item) => item.type === type);
+          return {
+            _id: type,
+            count: rows.length,
+            total: rows.reduce((sum, item) => sum + item.amount, 0)
+          };
+        });
+        data.financialSummary.totals = {
+          totalAmount: activeTransactions.reduce((sum, item) => sum + item.amount, 0),
+          count: activeTransactions.length
+        };
+        return data;
+      });
+      setTransactions(demoData.transactions);
+      setSummary(demoData.financialSummary);
+      toast.success('Demo transaction reversed locally');
+      return;
+    }
+
+    try {
+      await financialService.reverse(transaction._id, 'Manual reversal');
+      loadData(false);
+    } catch (error) {
+      toast.error(error.message || 'Failed to reverse transaction');
+    }
+  };
 
   if (loading) return <div className="expense-tab expense-loading">Loading financial transactions...</div>;
 
@@ -152,11 +203,9 @@ const FinancialTab = ({ readOnly = false }) => {
                 {!readOnly && <td>
                   <div className="expense-actions">
                     {!tx.isReversed && (
-                      <button className="btn-delete" onClick={() => {
-                        if (window.confirm('Reverse this transaction?')) {
-                          financialService.reverse(tx._id, 'Manual reversal').then(() => loadData(false));
-                        }
-                      }}>{tx.isReversed ? 'Reversed' : 'Reverse'}</button>
+                      <button className="btn-delete" onClick={() => reverseTransaction(tx)}>
+                        Reverse
+                      </button>
                     )}
                   </div>
                 </td>}

@@ -5,7 +5,7 @@ import {
   PieChart, Pie, Cell, CartesianGrid
 } from 'recharts';
 import { toast } from 'react-toastify';
-import { adminService } from '../../../services/api';
+import { adminService, materialService } from '../../../services/api';
 import scrollToPageTop from '../../../utils/scrollToPageTop';
 import Pagination from '../../../components/Pagination';
 import usePagination from '../../../hooks/usePagination';
@@ -184,13 +184,13 @@ const ReportsTab = () => {
     setMaterialLoading(true);
     const loadMaterialUsage = async () => {
       try {
-        const response = await adminService.getUsageReport({
+        const response = await materialService.getUsageReport({
           start: range.start,
           end: range.end,
         });
         if (!cancelled && requestId.current === currentRequestId) {
-          setMaterialUsage(response?.data?.requests || []);
-          setMaterialSummary(response?.data?.summary || null);
+          setMaterialUsage(response?.requests || []);
+          setMaterialSummary(response?.summary || null);
         }
       } catch (error) {
         if (!cancelled && requestId.current === currentRequestId) {

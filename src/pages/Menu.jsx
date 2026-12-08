@@ -8,7 +8,7 @@ import {
   FaTruck, FaStore, FaCheckCircle, FaArrowRight
 } from 'react-icons/fa';
 import { GiMeat, GiBowlOfRice, GiChickenLeg } from 'react-icons/gi';
-import { MdLocalPizza, MdRestaurantMenu } from 'react-icons/md';
+import { MdLocalPizza } from 'react-icons/md';
 import { IoFastFoodOutline } from 'react-icons/io5';
 import { RiTakeawayLine, RiRestaurantLine } from 'react-icons/ri';
 import { Link } from 'react-router-dom';
@@ -429,25 +429,20 @@ const Menu = () => {
       <section className="menu-controls">
         <div className="container">
           <div className="controls-wrapper">
-            {/* Categories - Horizontal scroll on mobile, wrap on desktop */}
-            <div className="categories-wrapper">
-              <button
-                className={`category-btn ${activeCategory === 'all' ? 'active' : ''}`}
-                onClick={() => setActiveCategory('all')}
+            <div className="category-select-wrapper">
+              <select
+                className="category-select"
+                aria-label={t('Filter by category')}
+                value={activeCategory}
+                onChange={(event) => setActiveCategory(event.target.value)}
               >
-                <MdRestaurantMenu className="category-icon" />
-                <span>{t('All Items')}</span>
-              </button>
-              {displayedCategories.map(category => (
-                  <button
-                    key={category}
-                    className={`category-btn ${activeCategory === category ? 'active' : ''}`}
-                    onClick={() => setActiveCategory(category)}
-                  >
-                    <span className="category-icon">{getCategoryIcon(category)}</span>
-                    <span>{getCategoryLabel(category)}</span>
-                  </button>
-              ))}
+                <option value="all">{t('All Items')}</option>
+                {displayedCategories.map(category => (
+                  <option key={category} value={category}>
+                    {getCategoryLabel(category)}
+                  </option>
+                ))}
+              </select>
             </div>
 
             {/* Search Box - Stacked below categories on all devices */}

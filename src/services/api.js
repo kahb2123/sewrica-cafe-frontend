@@ -1028,6 +1028,15 @@ export const materialService = {
     }
   },
 
+  updateRequest: async (id, requestData) => {
+    try {
+      const response = await api.patch(`/materials/requests/${id}`, requestData);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to update material request' };
+    }
+  },
+
   getMyRequests: async (params = {}) => {
     try {
       const query = new URLSearchParams();
@@ -1057,6 +1066,15 @@ export const materialService = {
       return response.data;
     } catch (error) {
       throw error.response?.data || { message: 'Failed to fetch material requests' };
+    }
+  },
+
+  deleteRequest: async (id) => {
+    try {
+      const response = await api.delete(`/materials/requests/${id}`);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to delete material request' };
     }
   },
 
